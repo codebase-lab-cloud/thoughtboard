@@ -3632,13 +3632,74 @@
       const curPage = pages.find((p) => p.id === currentPageId);
       outlineTitle.textContent = `${curPage ? curPage.name : 'Page'} — Outline`;
 
-      const nodes = elements.filter((el) => ['rect', 'ellipse', 'diamond', 'icon', 'text'].includes(el.type) && (el.label || el.text || el.type === 'icon'));
       const arrows = elements.filter((el) => el.type === 'arrow' || el.type === 'line');
       const stickies = elements.filter((el) => el.type === 'sticky');
       const tables = elements.filter((el) => el.type === 'table' && el.cells);
 
-      // Build adjacency graph from arrow endpoints
-      const childrenMap = new Map(); // id -> [{ to, label }]
+      // 1. Detect dashed/dotted frame containers (or large empty enclosing rects)
+      const allContentNodes = elements.filter((el) => ['rect', 'ellipse', 'diamond', 'icon', 'text'].includes(el.type) && (el.label || el.text || el.type === 'icon'));
+      const frames = elements.filter((el) => {
+        if (el.type !== 'rect') return false;
+        const b = getBounds(el);
+        const isDashed = el.strokeStyle === 'dashed' || el.strokeStyle === 'dotted';
+        const isBigEmpty = !el.label && b.w >= 180 && b.h >= 120;
+        if (!isDashed && !isBigEmpty) return false;
+        // Must enclose at least one content node
+        return allContentNodes.some((n) => {
+          if (n.id === el.id) return false;
+          const nb = getBounds(n);
+          const cx = nb.x + nb.w / 2, cy = nb.y + nb.h / 2;
+          return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h;
+        });
+      }).sort((a, b) => {
+        const ba = getBounds(a), bb = getBounds(b);
+        return Math.abs(ba.y - bb.y) > 120 ? ba.y - bb.y : ba.x - bb.x;
+      });
+
+      const frameIds = new Set(frames.map((f) => f.id));
+      const usedHeaderIds = new Set();
+      const textElements = elements.filter((el) => el.type === 'text' && (el.text || '').trim());
+
+      // 2. Pair each frame with its nearest header text directly above (or inside top edge)
+      const frameSections = frames.map((frame, idx) => {
+        const fb = getBounds(frame);
+        let bestHdr = null, bestScore = Infinity;
+        for (const t of textElements) {
+          if (usedHeaderIds.has(t.id)) continue;
+          const tb = getBounds(t);
+          const tcx = tb.x + tb.w / 2;
+          const horizOverlap = tcx >= fb.x - 40 && tcx <= fb.x + fb.w + 40;
+          const vertGap = fb.y - (tb.y + tb.h); // positive if above frame
+          if (horizOverlap && vertGap >= -60 && vertGap <= 200) {
+            const score = Math.abs(vertGap) + Math.abs(tcx - (fb.x + fb.w / 2)) * 0.15;
+            if (score < bestScore) { bestScore = score; bestHdr = t; }
+          }
+        }
+        if (bestHdr) usedHeaderIds.add(bestHdr.id);
+        const title = bestHdr ? bestHdr.text.trim() : (frame.label || `Section ${idx + 1}`);
+        return { frame, fb, title, nodes: [] };
+      });
+
+      // 3. Assign content nodes to their enclosing frame (excluding headers & frame rects)
+      const nodes = allContentNodes.filter((n) => !frameIds.has(n.id) && !usedHeaderIds.has(n.id));
+      const assignedNodeIds = new Set();
+
+      frameSections.forEach((sec) => {
+        nodes.forEach((n) => {
+          if (assignedNodeIds.has(n.id)) return;
+          const nb = getBounds(n);
+          const cx = nb.x + nb.w / 2, cy = nb.y + nb.h / 2;
+          if (cx >= sec.fb.x && cx <= sec.fb.x + sec.fb.w && cy >= sec.fb.y && cy <= sec.fb.y + sec.fb.h) {
+            sec.nodes.push(n);
+            assignedNodeIds.add(n.id);
+          }
+        });
+      });
+
+      const ungroupedNodes = nodes.filter((n) => !assignedNodeIds.has(n.id));
+
+      // 4. Build arrow adjacency map
+      const childrenMap = new Map();
       const hasIncoming = new Set();
       nodes.forEach((n) => childrenMap.set(n.id, []));
 
@@ -3652,13 +3713,9 @@
         }
       });
 
-      const roots = nodes.filter((n) => !hasIncoming.has(n.id))
-        .sort((a, b) => (getBounds(a).y - getBounds(b).y) || (getBounds(a).x - getBounds(b).x));
-
-      const visited = new Set();
       const mdLines = [`# ${curPage ? curPage.name : 'Page'}`];
 
-      function renderNodeHtml(node, edgeLabel, depth) {
+      function renderNodeHtml(node, edgeLabel, depth, visited) {
         if (visited.has(node.id)) return '';
         visited.add(node.id);
         const text = (node.type === 'text' ? node.text : node.label) || node.iconId || 'Node';
@@ -3671,17 +3728,41 @@
         if (!kids.length) {
           return `<div class="ol-leaf"><span class="ol-dot" style="background:${escHtml(dotColor)};"></span>${edgeBadge}<span>${escHtml(text)}</span>${linkHtml}</div>`;
         }
-        const kidsHtml = kids.map((k) => renderNodeHtml(k.to, k.label, depth + 1)).join('');
+        const kidsHtml = kids.map((k) => renderNodeHtml(k.to, k.label, depth + 1, visited)).join('');
         return `<details class="ol-node" open><summary><span class="ol-dot" style="background:${escHtml(dotColor)};"></span>${edgeBadge}<span>${escHtml(text)}</span>${linkHtml}</summary><div class="ol-children">${kidsHtml}</div></details>`;
       }
 
+      function renderGroupTree(groupNodes, startDepth) {
+        const visited = new Set();
+        const roots = groupNodes.filter((n) => !hasIncoming.has(n.id))
+          .sort((a, b) => (getBounds(a).y - getBounds(b).y) || (getBounds(a).x - getBounds(b).x));
+        let out = roots.map((r) => renderNodeHtml(r, '', startDepth, visited)).join('');
+        groupNodes.filter((n) => !visited.has(n.id)).forEach((n) => { out += renderNodeHtml(n, '', startDepth, visited); });
+        return out;
+      }
+
       let html = '';
-      if (roots.length) {
-        html += `<div class="ol-section-title">Diagram Flow (${nodes.length} items)</div>`;
-        mdLines.push('', '## Diagram Flow');
-        html += roots.map((r) => renderNodeHtml(r, '', 0)).join('');
-        // Catch any unvisited cycle nodes
-        nodes.filter((n) => !visited.has(n.id)).forEach((n) => { html += renderNodeHtml(n, '', 0); });
+
+      // Render Frame Sections grouped by their Headers!
+      if (frameSections.length) {
+        frameSections.forEach((sec) => {
+          mdLines.push('', `## ${sec.title}`);
+          html += `<details class="ol-node" open style="border-left:4px solid var(--accent);">
+            <summary style="font-size:16px;font-weight:700;">
+              <span>${escHtml(sec.title)}</span>
+              <span class="page-count" style="margin-left:auto;">${sec.nodes.length}</span>
+            </summary>
+            <div class="ol-children">${renderGroupTree(sec.nodes, 0)}</div>
+          </details>`;
+        });
+      }
+
+      // Render any nodes outside dashed frames
+      if (ungroupedNodes.length) {
+        const title = frameSections.length ? `Other Items (${ungroupedNodes.length})` : `Diagram Flow (${ungroupedNodes.length} items)`;
+        html += `<div class="ol-section-title">${title}</div>`;
+        mdLines.push('', `## ${title}`);
+        html += renderGroupTree(ungroupedNodes, 0);
       }
 
       if (stickies.length) {
