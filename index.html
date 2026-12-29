@@ -2,9 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#6965db" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SketchBoard" />
   <title>SketchBoard — Whiteboard &amp; Diagram Studio</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -528,10 +534,87 @@
     .modal-row label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
     .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
+    /* Mobile Style Drawer Toggle (hidden on desktop) */
+    .mobile-style-btn {
+      display: none;
+      position: fixed;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      right: 12px;
+      z-index: 22;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
     @media (max-width: 860px) {
-      .toolbar { max-width: calc(100vw - 24px); top: 58px; }
-      .props-panel { display: none; }
+      .sidebar-toggle {
+        top: calc(10px + env(safe-area-inset-top));
+        left: 10px;
+        padding: 7px 10px;
+      }
+      .sidebar-toggle span { display: none; }
+      .top-right {
+        top: calc(10px + env(safe-area-inset-top));
+        right: 10px;
+        gap: 4px;
+      }
+      .action-pill {
+        padding: 7px 9px;
+        font-size: 11px;
+      }
+      .toolbar {
+        top: calc(56px + env(safe-area-inset-top));
+        left: 10px;
+        right: 10px;
+        transform: none;
+        max-width: none;
+        width: auto;
+        justify-content: flex-start;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .toolbar::-webkit-scrollbar { display: none; }
+      .tool-btn { width: 38px; height: 38px; }
+      .tool-btn .kbd { display: none; }
+      .props-panel {
+        display: none;
+        top: auto;
+        bottom: calc(60px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        width: auto;
+        max-height: 55dvh;
+        z-index: 32;
+      }
+      .props-panel.mobile-open { display: flex; }
+      .mobile-style-btn { display: inline-flex; }
+      .bottom-left {
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        left: 10px;
+        gap: 6px;
+      }
+      .pill-btn { padding: 7px 9px; }
       .hint-bar { display: none; }
+      .popover {
+        top: calc(112px + env(safe-area-inset-top));
+        width: calc(100vw - 20px);
+        max-width: 380px;
+        max-height: 60dvh;
+        overflow-y: auto;
+      }
+      .diagram-grid, .icons-grid { width: 100%; }
+      .icons-grid { grid-template-columns: repeat(4, 1fr); }
+      .modal { padding: 14px; max-height: 88dvh; overflow-y: auto; }
+      .modal-row { flex-wrap: wrap; }
+      .modal textarea { min-height: 120px; }
     }
   </style>
 </head>
@@ -764,7 +847,11 @@
     </div>
   </div>
 
-  <div class="hint-bar">Double-click any shape to edit label · Space + Drag to pan · Ctrl + Scroll to zoom</div>
+  <div class="hint-bar">Drag empty canvas to select multiple · Ctrl+A all · Double-click to edit · Space + Drag to pan</div>
+  <button class="mobile-style-btn" id="mobile-style-btn" title="Style &amp; Properties">
+    <svg class="ic sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Style
+  </button>
 
   <!-- Chart / Table Builder Modal -->
   <div class="modal-backdrop" id="builder-modal">
@@ -844,10 +931,27 @@
     let isDrawing = false;
     let currentEl = null;
     let selectedId = null;
+    let selectedIds = new Set();
+    let selectionBox = null;
+    let isBoxSelecting = false;
+    let multiDragStart = null;
+    let multiDragOrigins = new Map();
     let resizeHandle = null;
     let dragOffset = { x: 0, y: 0 };
     let origBounds = null;
     let panStart = { x: 0, y: 0 };
+    const activeTouches = new Map();
+    let pinchStart = null;
+
+    function setSingleSelection(id) {
+      selectedIds.clear();
+      if (id) selectedIds.add(id);
+      selectedId = id || null;
+    }
+
+    function boxesIntersect(a, b) {
+      return !(a.x + a.w < b.x || b.x + b.w < a.x || a.y + a.h < b.y || b.y + b.h < a.y);
+    }
 
     const uid = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -1312,13 +1416,13 @@
       }
 
       // Selection box + 4 resize handles
-      if (el.id === selectedId) {
+      if (selectedIds.has(el.id)) {
         ctx.strokeStyle = '#6965db';
         ctx.lineWidth = 1.5 / zoom;
         ctx.setLineDash([5 / zoom, 4 / zoom]);
         ctx.strokeRect(b.x - 5, b.y - 5, b.w + 10, b.h + 10);
         ctx.setLineDash([]);
-        if (el.type !== 'pen' && el.type !== 'text') {
+        if (selectedIds.size === 1 && el.type !== 'pen' && el.type !== 'text') {
           const hs = 8 / zoom;
           getHandles(b).forEach((h) => {
             ctx.fillStyle = '#ffffff';
@@ -1387,12 +1491,44 @@
       drawDotGrid();
       elements.forEach(drawElement);
       if (currentEl) drawElement(currentEl);
+      if (selectionBox) {
+        const sb = {
+          x: Math.min(selectionBox.x0, selectionBox.x1),
+          y: Math.min(selectionBox.y0, selectionBox.y1),
+          w: Math.abs(selectionBox.x1 - selectionBox.x0),
+          h: Math.abs(selectionBox.y1 - selectionBox.y0),
+        };
+        ctx.save();
+        ctx.fillStyle = 'rgba(105, 101, 219, 0.12)';
+        ctx.strokeStyle = '#6965db';
+        ctx.lineWidth = 1.5 / zoom;
+        ctx.setLineDash([5 / zoom, 4 / zoom]);
+        ctx.fillRect(sb.x, sb.y, sb.w, sb.h);
+        ctx.strokeRect(sb.x, sb.y, sb.w, sb.h);
+        ctx.restore();
+      }
       ctx.restore();
     }
 
-    /* ---------------- Pointer & Editing Events ---------------- */
+    /* ---------------- Pointer, Multi-Select & Touch Pinch Events ---------------- */
     canvas.addEventListener('pointerdown', (e) => {
       closePopovers();
+      if (e.pointerType === 'touch') {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouches.size === 2) {
+          isDrawing = false; isBoxSelecting = false; selectionBox = null; currentEl = null;
+          const pts = Array.from(activeTouches.values());
+          pinchStart = {
+            dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1,
+            midX: (pts[0].x + pts[1].x) / 2,
+            midY: (pts[0].y + pts[1].y) / 2,
+            zoom,
+            panX: pan.x,
+            panY: pan.y,
+          };
+          return;
+        }
+      }
       if (spacePressed || e.button === 1) {
         isPanning = true;
         panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
@@ -1410,6 +1546,7 @@
         const hit = hitTest(pt.x, pt.y);
         if (hit) {
           elements = elements.filter((x) => x.id !== hit.id);
+          selectedIds.delete(hit.id);
           if (selectedId === hit.id) selectedId = null;
           syncPropsPanel();
           saveHistory();
@@ -1419,30 +1556,54 @@
       }
 
       if (tool === 'select') {
-        const curSel = elements.find((x) => x.id === selectedId);
-        if (curSel) {
-          const h = hitHandle(pt.x, pt.y, curSel);
-          if (h) {
-            resizeHandle = h;
-            isDrawing = true;
-            origBounds = getBounds(curSel);
-            return;
+        if (selectedIds.size === 1) {
+          const curSel = elements.find((x) => x.id === selectedId);
+          if (curSel) {
+            const h = hitHandle(pt.x, pt.y, curSel);
+            if (h) {
+              resizeHandle = h;
+              isDrawing = true;
+              origBounds = getBounds(curSel);
+              return;
+            }
           }
         }
         const hit = hitTest(pt.x, pt.y);
-        selectedId = hit ? hit.id : null;
-        resizeHandle = null;
-        syncPropsPanel();
         if (hit) {
+          if (e.shiftKey) {
+            if (selectedIds.has(hit.id)) selectedIds.delete(hit.id);
+            else selectedIds.add(hit.id);
+            selectedId = selectedIds.size === 1 ? Array.from(selectedIds)[0] : null;
+          } else if (!selectedIds.has(hit.id)) {
+            setSingleSelection(hit.id);
+          }
+          syncPropsPanel();
           isDrawing = true;
-          dragOffset = { x: pt.x - hit.x, y: pt.y - hit.y };
+          resizeHandle = null;
+          multiDragStart = { x: pt.x, y: pt.y };
+          multiDragOrigins.clear();
+          elements.forEach((el) => {
+            if (selectedIds.has(el.id)) {
+              multiDragOrigins.set(el.id, {
+                x: el.x, y: el.y,
+                points: el.points ? el.points.map((p) => ({ x: p.x, y: p.y })) : null,
+              });
+            }
+          });
+        } else {
+          // Empty canvas: start marquee rubber-band box selection
+          if (!e.shiftKey) setSingleSelection(null);
+          syncPropsPanel();
+          isBoxSelecting = true;
+          isDrawing = true;
+          selectionBox = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
         }
         render();
         return;
       }
 
       isDrawing = true;
-      selectedId = null;
+      setSingleSelection(null);
       syncPropsPanel();
       currentEl = {
         id: uid(),
@@ -1464,6 +1625,22 @@
     });
 
     canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activeTouches.size === 2 && pinchStart) {
+          const pts = Array.from(activeTouches.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const nextZoom = Math.min(3.5, Math.max(0.25, pinchStart.zoom * (dist / pinchStart.dist)));
+          zoom = nextZoom;
+          pan.x = pinchStart.panX + (midX - pinchStart.midX);
+          pan.y = pinchStart.panY + (midY - pinchStart.midY);
+          document.getElementById('zoom-label').textContent = `${Math.round(zoom * 100)}%`;
+          render();
+          return;
+        }
+      }
       if (isPanning) {
         pan.x = e.clientX - panStart.x;
         pan.y = e.clientY - panStart.y;
@@ -1482,10 +1659,27 @@
         return;
       }
 
-      if (tool === 'select' && selectedId) {
-        const el = elements.find((x) => x.id === selectedId);
-        if (!el) return;
-        if (resizeHandle && origBounds) {
+      if (tool === 'select') {
+        if (isBoxSelecting && selectionBox) {
+          selectionBox.x1 = pt.x;
+          selectionBox.y1 = pt.y;
+          const sb = {
+            x: Math.min(selectionBox.x0, selectionBox.x1),
+            y: Math.min(selectionBox.y0, selectionBox.y1),
+            w: Math.abs(selectionBox.x1 - selectionBox.x0),
+            h: Math.abs(selectionBox.y1 - selectionBox.y0),
+          };
+          selectedIds.clear();
+          elements.forEach((el) => {
+            if (boxesIntersect(sb, getBounds(el))) selectedIds.add(el.id);
+          });
+          selectedId = selectedIds.size === 1 ? Array.from(selectedIds)[0] : null;
+          render();
+          return;
+        }
+        if (resizeHandle && origBounds && selectedId) {
+          const el = elements.find((x) => x.id === selectedId);
+          if (!el) return;
           let x1 = origBounds.x, y1 = origBounds.y, x2 = origBounds.x + origBounds.w, y2 = origBounds.y + origBounds.h;
           if (resizeHandle.includes('w')) x1 = pt.x;
           if (resizeHandle.includes('e')) x2 = pt.x;
@@ -1495,11 +1689,21 @@
           render();
           return;
         }
-        const dx = pt.x - dragOffset.x - el.x;
-        const dy = pt.y - dragOffset.y - el.y;
-        el.x += dx; el.y += dy;
-        if (el.points) el.points.forEach((p) => { p.x += dx; p.y += dy; });
-        render();
+        if (multiDragStart && selectedIds.size > 0) {
+          const dx = pt.x - multiDragStart.x;
+          const dy = pt.y - multiDragStart.y;
+          elements.forEach((el) => {
+            const orig = multiDragOrigins.get(el.id);
+            if (!orig) return;
+            el.x = orig.x + dx;
+            el.y = orig.y + dy;
+            if (orig.points && el.points) {
+              el.points = orig.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+            }
+          });
+          render();
+          return;
+        }
         return;
       }
 
@@ -1513,20 +1717,33 @@
       render();
     });
 
-    window.addEventListener('pointerup', () => {
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') {
+        activeTouches.delete(e.pointerId);
+        if (activeTouches.size < 2) pinchStart = null;
+      }
       if (isPanning) { isPanning = false; return; }
       if (!isDrawing) return;
       isDrawing = false;
       resizeHandle = null;
       origBounds = null;
+      multiDragStart = null;
+      multiDragOrigins.clear();
 
-      if (tool === 'select' && selectedId) { saveHistory(); return; }
+      if (isBoxSelecting) {
+        isBoxSelecting = false;
+        selectionBox = null;
+        syncPropsPanel();
+        render();
+        return;
+      }
+      if (tool === 'select' && selectedIds.size > 0) { saveHistory(); return; }
       if (tool === 'eraser') { saveHistory(); return; }
       if (currentEl) {
         const b = getBounds(currentEl);
         if (b.w > 3 || b.h > 3 || (currentEl.points && currentEl.points.length > 2)) {
           elements.push(currentEl);
-          selectedId = currentEl.id;
+          setSingleSelection(currentEl.id);
           syncPropsPanel();
           saveHistory();
         }
@@ -1599,16 +1816,18 @@
 
     function syncPropsPanel() {
       const selBox = document.getElementById('sel-actions');
-      selBox.style.display = selectedId ? 'block' : 'none';
+      selBox.style.display = selectedIds.size > 0 ? 'block' : 'none';
+      const lbl = selBox.querySelector('label');
+      if (lbl) lbl.textContent = selectedIds.size > 1 ? `Selected (${selectedIds.size})` : 'Selected';
     }
 
     function applyToSelected(patch) {
-      const el = elements.find((x) => x.id === selectedId);
-      if (el) {
-        Object.assign(el, patch);
-        saveHistory();
-        render();
-      }
+      if (selectedIds.size === 0) return;
+      elements.forEach((el) => {
+        if (selectedIds.has(el.id)) Object.assign(el, patch);
+      });
+      saveHistory();
+      render();
     }
 
     document.querySelectorAll('#stroke-swatches .swatch').forEach((s) => {
@@ -1661,29 +1880,43 @@
     });
 
     document.getElementById('act-dup').onclick = () => {
-      const el = elements.find((x) => x.id === selectedId);
-      if (!el) return;
-      const copy = JSON.parse(JSON.stringify(el));
-      copy.id = uid();
-      copy.x += 24; copy.y += 24;
-      if (copy.points) copy.points.forEach((p) => { p.x += 24; p.y += 24; });
-      elements.push(copy);
-      selectedId = copy.id;
-      saveHistory(); render();
+      if (selectedIds.size === 0) return;
+      const newIds = new Set();
+      elements.filter((x) => selectedIds.has(x.id)).forEach((el) => {
+        const copy = JSON.parse(JSON.stringify(el));
+        copy.id = uid();
+        copy.x += 24; copy.y += 24;
+        if (copy.points) copy.points.forEach((p) => { p.x += 24; p.y += 24; });
+        elements.push(copy);
+        newIds.add(copy.id);
+      });
+      selectedIds = newIds;
+      selectedId = newIds.size === 1 ? Array.from(newIds)[0] : null;
+      syncPropsPanel(); saveHistory(); render();
     };
     document.getElementById('act-front').onclick = () => {
-      const idx = elements.findIndex((x) => x.id === selectedId);
-      if (idx >= 0) { const [el] = elements.splice(idx, 1); elements.push(el); saveHistory(); render(); }
+      if (selectedIds.size === 0) return;
+      const rest = elements.filter((x) => !selectedIds.has(x.id));
+      const sel = elements.filter((x) => selectedIds.has(x.id));
+      elements = rest.concat(sel);
+      saveHistory(); render();
     };
     document.getElementById('act-back').onclick = () => {
-      const idx = elements.findIndex((x) => x.id === selectedId);
-      if (idx >= 0) { const [el] = elements.splice(idx, 1); elements.unshift(el); saveHistory(); render(); }
+      if (selectedIds.size === 0) return;
+      const rest = elements.filter((x) => !selectedIds.has(x.id));
+      const sel = elements.filter((x) => selectedIds.has(x.id));
+      elements = sel.concat(rest);
+      saveHistory(); render();
     };
     document.getElementById('act-del').onclick = () => {
-      if (!selectedId) return;
-      elements = elements.filter((x) => x.id !== selectedId);
-      selectedId = null;
+      if (selectedIds.size === 0) return;
+      elements = elements.filter((x) => !selectedIds.has(x.id));
+      setSingleSelection(null);
       syncPropsPanel(); saveHistory(); render();
+    };
+
+    document.getElementById('mobile-style-btn').onclick = () => {
+      document.getElementById('props-panel').classList.toggle('mobile-open');
     };
 
     /* ---------------- Keyboard Shortcuts ---------------- */
@@ -1691,11 +1924,20 @@
     window.addEventListener('keydown', (e) => {
       if (document.activeElement === textEditor || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (e.code === 'Space') { spacePressed = true; canvas.className = 'pan-mode'; }
-      if (e.key === 'Escape') { closePopovers(); closeModal(); selectedId = null; syncPropsPanel(); render(); }
+      if (e.key === 'Escape') { closePopovers(); closeModal(); document.getElementById('props-panel').classList.remove('mobile-open'); setSingleSelection(null); syncPropsPanel(); render(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        selectedIds = new Set(elements.map((x) => x.id));
+        selectedId = selectedIds.size === 1 ? Array.from(selectedIds)[0] : null;
+        setTool('select');
+        syncPropsPanel();
+        render();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selectedId) { e.preventDefault(); document.getElementById('act-dup').click(); return; }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) { document.getElementById('act-del').click(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selectedIds.size > 0) { e.preventDefault(); document.getElementById('act-dup').click(); return; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIds.size > 0) { document.getElementById('act-del').click(); return; }
       const mapped = keyMap[e.key.toLowerCase()];
       if (mapped && !e.ctrlKey && !e.metaKey) setTool(mapped);
     });
