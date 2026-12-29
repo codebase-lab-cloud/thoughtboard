@@ -2731,14 +2731,63 @@
       }
     }
 
-    async function writeRemoteState(snapshot, message = 'Update ThoughtBoard data') {
+    async function writeRemoteState(snapshot, message = 'Update ThoughtBoard data', retried = false) {
       setSyncStatus('Saving to GitHub…', 'Saving…');
       const url = `${ghApiBase()}/contents/${encodePath(githubConfig.path)}`;
       const body = { message, content: utf8ToB64(snapshot), branch: githubConfig.branch };
       if (remoteSha) body.sha = remoteSha;
-      const result = await githubRequest(url, { method: 'PUT', body: JSON.stringify(body) });
-      remoteSha = result.content?.sha || result.commit?.sha || remoteSha;
+      try {
+        const result = await githubRequest(url, { method: 'PUT', body: JSON.stringify(body) });
+        remoteSha = result.content?.sha || result.commit?.sha || remoteSha;
+      } catch (err) {
+        // Auto-recover from 409/422 SHA mismatch when editing across laptop & phone
+        if (!retried && (err.status === 409 || err.status === 422)) {
+          const latest = await githubRequest(`${url}?ref=${encodeURIComponent(githubConfig.branch)}`);
+          remoteSha = latest.sha;
+          return writeRemoteState(snapshot, message, true);
+        }
+        throw err;
+      }
     }
+
+    async function checkRemoteUpdate() {
+      if (!githubToken || pendingSnapshot || editingElementId || isDrawing) return;
+      try {
+        const url = `${ghApiBase()}/contents/${encodePath(githubConfig.path)}?ref=${encodeURIComponent(githubConfig.branch)}`;
+        const file = await githubRequest(url);
+        if (file.sha && file.sha !== remoteSha) {
+          remoteSha = file.sha;
+          let encoded = file.content;
+          if (!encoded && file.git_url) {
+            const blob = await githubRequest(file.git_url);
+            encoded = blob.content;
+          }
+          if (!encoded) return;
+          const parsed = JSON.parse(b64ToUtf8(encoded));
+          if (Array.isArray(parsed.pages) && parsed.pages.length) {
+            const prevId = currentPageId;
+            pages = parsed.pages;
+            folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+            const keep = pages.find((p) => p.id === prevId) || pages[0];
+            currentPageId = keep.id;
+            elements = keep.elements || [];
+            history = [JSON.stringify(elements)];
+            historyIdx = 0;
+            setSingleSelection(null);
+            _origSavePages(); renderPages(); syncPropsPanel(); render();
+            setSyncStatus(`Auto-updated (${new Date().toLocaleTimeString()})`, 'Saved');
+          }
+        }
+      } catch {
+        // silent background check
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void checkRemoteUpdate();
+    });
+    window.addEventListener('focus', () => { void checkRemoteUpdate(); });
+    setInterval(() => { void checkRemoteUpdate(); }, 20000);
 
     async function persistRemote(message = 'Update ThoughtBoard data') {
       if (!githubToken) return false;
