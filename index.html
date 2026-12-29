@@ -517,6 +517,137 @@
     #props-panel textarea { min-height: 46px; resize: vertical; line-height: 1.35; }
     #props-panel input:focus, #props-panel textarea:focus { border-color: var(--accent); }
 
+    /* Full-Screen Phone-Friendly Drill-Down Outline View */
+    .outline-view {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: var(--bg);
+      color: var(--text);
+      display: none;
+      flex-direction: column;
+    }
+    .outline-view.open { display: flex; }
+    .outline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--panel-border);
+      gap: 10px;
+    }
+    .outline-header h2 { font-size: 16px; font-weight: 700; flex: 1; }
+    .outline-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ol-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    details.ol-node {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    }
+    details.ol-node > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    details.ol-node > summary::-webkit-details-marker { display: none; }
+    .ol-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--accent);
+    }
+    .ol-edge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+    .ol-children {
+      margin-top: 8px;
+      padding-left: 14px;
+      border-left: 2px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ol-leaf {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .ol-link {
+      margin-left: auto;
+      font-size: 11.5px;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .ol-note {
+      background: #ffec99;
+      color: #1b1b1f;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .ol-table-wrap {
+      overflow-x: auto;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+    }
+    .ol-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .ol-table th, .ol-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--panel-border);
+      text-align: left;
+    }
+    .ol-table th {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
     /* Inline Direct-on-Canvas Text Editor (Figma / Excalidraw style, no overlap) */
     #text-editor {
       position: fixed;
@@ -620,12 +751,20 @@
       .sidebar-toggle span { display: none; }
       .top-right {
         top: calc(10px + env(safe-area-inset-top));
+        left: 56px;
         right: 10px;
         gap: 4px;
+        overflow-x: auto;
+        justify-content: flex-start;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
       }
+      .top-right::-webkit-scrollbar { display: none; }
       .action-pill {
-        padding: 7px 9px;
+        padding: 7px 8px;
         font-size: 11px;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
       .toolbar {
         top: calc(56px + env(safe-area-inset-top));
@@ -801,8 +940,12 @@
     <div class="icons-grid" id="data-icons-grid"></div>
   </div>
 
-  <!-- Top Right Export / Save / Sync / Clear -->
+  <!-- Top Right Export / Save / Sync / Outline / Clear -->
   <div class="top-right">
+    <button class="action-pill" id="outline-btn" title="Switch to Text Drill-Down Outline View">
+      <svg class="ic sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Outline
+    </button>
     <button class="action-pill" id="sync-btn" title="Private GitHub Repository Sync">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
       <span id="sync-btn-label">Sync</span>
@@ -960,7 +1103,7 @@
     </div>
   </div>
 
-  <div class="hint-bar">Drag empty canvas to select multiple · Ctrl+A all · Double-click to edit · Space + Drag to pan</div>
+  <div class="hint-bar">Drag empty canvas to pan · Shift + Drag to multi-select · Ctrl+A all · Double-click to edit</div>
   <button class="mobile-style-btn" id="mobile-style-btn" title="Style &amp; Properties">
     <svg class="ic sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     Style
@@ -1054,6 +1197,16 @@
       </div>
     </div>
   </div>
+
+  <!-- Phone-Friendly Drill-Down Text Outline View -->
+  <section class="outline-view" id="outline-view" aria-label="Drill-Down Text Outline">
+    <header class="outline-header">
+      <h2 id="outline-title">Page Outline</h2>
+      <button class="action-pill" id="outline-copy">Copy Text</button>
+      <button class="action-pill primary" id="outline-close">Canvas</button>
+    </header>
+    <div class="outline-body" id="outline-body"></div>
+  </section>
 
   <canvas id="canvas"></canvas>
   <textarea id="text-editor" rows="1"></textarea>
@@ -1988,12 +2141,18 @@
             }
           });
         } else {
-          // Empty canvas: start marquee rubber-band box selection
+          // Empty canvas: Shift + Drag starts marquee multi-select; normal drag pans the canvas!
           if (!e.shiftKey) setSingleSelection(null);
           syncPropsPanel();
-          isBoxSelecting = true;
-          isDrawing = true;
-          selectionBox = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+          if (e.shiftKey) {
+            isBoxSelecting = true;
+            isDrawing = true;
+            selectionBox = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+          } else {
+            isPanning = true;
+            panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+            canvas.style.cursor = 'grabbing';
+          }
         }
         render();
         return;
@@ -2062,10 +2221,10 @@
           const nextHover = hit && hit.type !== 'line' && hit.type !== 'arrow' && hit.type !== 'pen' ? hit.id : null;
           if (nextHover !== hoveredId) {
             hoveredId = nextHover;
-            canvas.style.cursor = nextHover ? 'move' : 'default';
+            canvas.style.cursor = nextHover ? 'move' : 'grab';
             render();
           } else {
-            canvas.style.cursor = nextHover ? 'move' : 'default';
+            canvas.style.cursor = nextHover ? 'move' : 'grab';
           }
         }
         return;
@@ -2150,7 +2309,7 @@
         activeTouches.delete(e.pointerId);
         if (activeTouches.size < 2) pinchStart = null;
       }
-      if (isPanning) { isPanning = false; return; }
+      if (isPanning) { isPanning = false; canvas.style.cursor = tool === 'select' ? 'grab' : 'default'; return; }
       if (!isDrawing) return;
       isDrawing = false;
       resizeHandle = null;
@@ -3445,6 +3604,124 @@
       setTool('select');
       saveHistory();
       if (window.innerWidth <= 860) fitToScreen(); else render();
+    };
+
+    /* ---------------- Phone-Friendly Drill-Down Text Outline View ---------------- */
+    const outlineView = document.getElementById('outline-view');
+    const outlineBody = document.getElementById('outline-body');
+    const outlineTitle = document.getElementById('outline-title');
+    let lastOutlineMarkdown = '';
+
+    function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    function findNearestNode(px, py, nodes, maxDist = 75) {
+      let best = null, bestD = maxDist;
+      for (const n of nodes) {
+        const b = getBounds(n);
+        const cx = Math.max(b.x, Math.min(px, b.x + b.w));
+        const cy = Math.max(b.y, Math.min(py, b.y + b.h));
+        const d = Math.hypot(px - cx, py - cy);
+        if (d < bestD) { bestD = d; best = n; }
+      }
+      return best;
+    }
+
+    function openOutlineView() {
+      const curPage = pages.find((p) => p.id === currentPageId);
+      outlineTitle.textContent = `${curPage ? curPage.name : 'Page'} — Outline`;
+
+      const nodes = elements.filter((el) => ['rect', 'ellipse', 'diamond', 'icon', 'text'].includes(el.type) && (el.label || el.text || el.type === 'icon'));
+      const arrows = elements.filter((el) => el.type === 'arrow' || el.type === 'line');
+      const stickies = elements.filter((el) => el.type === 'sticky');
+      const tables = elements.filter((el) => el.type === 'table' && el.cells);
+
+      // Build adjacency graph from arrow endpoints
+      const childrenMap = new Map(); // id -> [{ to, label }]
+      const hasIncoming = new Set();
+      nodes.forEach((n) => childrenMap.set(n.id, []));
+
+      arrows.forEach((ar) => {
+        if (ar.type !== 'arrow') return;
+        const from = findNearestNode(ar.x, ar.y, nodes);
+        const to = findNearestNode(ar.x + ar.w, ar.y + ar.h, nodes);
+        if (from && to && from.id !== to.id) {
+          childrenMap.get(from.id).push({ to, label: ar.label || '' });
+          hasIncoming.add(to.id);
+        }
+      });
+
+      const roots = nodes.filter((n) => !hasIncoming.has(n.id))
+        .sort((a, b) => (getBounds(a).y - getBounds(b).y) || (getBounds(a).x - getBounds(b).x));
+
+      const visited = new Set();
+      const mdLines = [`# ${curPage ? curPage.name : 'Page'}`];
+
+      function renderNodeHtml(node, edgeLabel, depth) {
+        if (visited.has(node.id)) return '';
+        visited.add(node.id);
+        const text = (node.type === 'text' ? node.text : node.label) || node.iconId || 'Node';
+        const dotColor = node.fillColor && node.fillColor !== 'transparent' ? node.fillColor : '#6965db';
+        const edgeBadge = edgeLabel ? `<span class="ol-edge">${escHtml(edgeLabel)}</span>` : '';
+        const linkHtml = node.link ? `<a class="ol-link" href="${escHtml(/^https?:\/\//i.test(node.link) ? node.link : 'https://' + node.link)}" target="_blank" rel="noopener">Open Link</a>` : '';
+        mdLines.push(`${'  '.repeat(depth)}- ${edgeLabel ? `[${edgeLabel}] ` : ''}${text}${node.link ? ` (${node.link})` : ''}`);
+
+        const kids = (childrenMap.get(node.id) || []).filter((k) => !visited.has(k.to.id));
+        if (!kids.length) {
+          return `<div class="ol-leaf"><span class="ol-dot" style="background:${escHtml(dotColor)};"></span>${edgeBadge}<span>${escHtml(text)}</span>${linkHtml}</div>`;
+        }
+        const kidsHtml = kids.map((k) => renderNodeHtml(k.to, k.label, depth + 1)).join('');
+        return `<details class="ol-node" open><summary><span class="ol-dot" style="background:${escHtml(dotColor)};"></span>${edgeBadge}<span>${escHtml(text)}</span>${linkHtml}</summary><div class="ol-children">${kidsHtml}</div></details>`;
+      }
+
+      let html = '';
+      if (roots.length) {
+        html += `<div class="ol-section-title">Diagram Flow (${nodes.length} items)</div>`;
+        mdLines.push('', '## Diagram Flow');
+        html += roots.map((r) => renderNodeHtml(r, '', 0)).join('');
+        // Catch any unvisited cycle nodes
+        nodes.filter((n) => !visited.has(n.id)).forEach((n) => { html += renderNodeHtml(n, '', 0); });
+      }
+
+      if (stickies.length) {
+        html += `<div class="ol-section-title">Sticky Notes (${stickies.length})</div>`;
+        mdLines.push('', '## Sticky Notes');
+        stickies.forEach((s) => {
+          const bg = s.fillColor && s.fillColor !== 'transparent' ? s.fillColor : '#ffec99';
+          html += `<div class="ol-note" style="background:${escHtml(bg)};">${escHtml(s.label || '')}</div>`;
+          mdLines.push(`- ${s.label || ''}`);
+        });
+      }
+
+      if (tables.length) {
+        html += `<div class="ol-section-title">Tables (${tables.length})</div>`;
+        tables.forEach((t) => {
+          const rows = t.cells || [];
+          html += `<div class="ol-table-wrap"><table class="ol-table">${rows.map((row, ri) =>
+            `<tr>${row.map((cell) => ri === 0 && t.hasHeader !== false ? `<th>${escHtml(cell)}</th>` : `<td>${escHtml(cell)}</td>`).join('')}</tr>`
+          ).join('')}</table></div>`;
+        });
+      }
+
+      if (!html) {
+        html = `<div class="ol-leaf" style="color:var(--muted);">No diagram items on this page yet. Add shapes, sticky notes, or charts on the Canvas first.</div>`;
+      }
+
+      outlineBody.innerHTML = html;
+      lastOutlineMarkdown = mdLines.join('\n');
+      outlineView.classList.add('open');
+    }
+
+    document.getElementById('outline-btn').onclick = openOutlineView;
+    document.getElementById('outline-close').onclick = () => outlineView.classList.remove('open');
+    document.getElementById('outline-copy').onclick = () => {
+      if (navigator.clipboard && lastOutlineMarkdown) {
+        void navigator.clipboard.writeText(lastOutlineMarkdown);
+        const btn = document.getElementById('outline-copy');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Text'; }, 1400);
+      }
     };
 
     resize();
