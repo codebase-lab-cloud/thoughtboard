@@ -932,6 +932,10 @@
     let currentEl = null;
     let selectedId = null;
     let selectedIds = new Set();
+    let hoveredId = null;
+    let hoveredConnectPort = null; // { elId, side, x, y }
+    let clipboardEls = [];
+    let pasteCount = 0;
     let selectionBox = null;
     let isBoxSelecting = false;
     let multiDragStart = null;
@@ -971,8 +975,10 @@
     }
 
     function saveHistory() {
+      const snap = JSON.stringify(elements);
+      if (snap === history[historyIdx]) return; // avoid duplicate snapshots on simple clicks
       history = history.slice(0, historyIdx + 1);
-      history.push(JSON.stringify(elements));
+      history.push(snap);
       if (history.length > 60) history.shift();
       historyIdx = history.length - 1;
       savePages();
@@ -983,7 +989,7 @@
       if (historyIdx > 0) {
         historyIdx--;
         elements = JSON.parse(history[historyIdx]);
-        selectedId = null;
+        setSingleSelection(null);
         syncPropsPanel();
         savePages();
         renderPages();
@@ -995,7 +1001,7 @@
       if (historyIdx < history.length - 1) {
         historyIdx++;
         elements = JSON.parse(history[historyIdx]);
-        selectedId = null;
+        setSingleSelection(null);
         syncPropsPanel();
         savePages();
         renderPages();
@@ -1436,6 +1442,60 @@
       ctx.restore();
     }
 
+    function getConnectPorts(el) {
+      if (!el || el.type === 'line' || el.type === 'arrow' || el.type === 'pen') return [];
+      const b = getBounds(el);
+      const off = 18 / zoom;
+      return [
+        { side: 'top', x: b.x + b.w / 2, y: b.y - off, ax: b.x + b.w / 2, ay: b.y },
+        { side: 'right', x: b.x + b.w + off, y: b.y + b.h / 2, ax: b.x + b.w, ay: b.y + b.h / 2 },
+        { side: 'bottom', x: b.x + b.w / 2, y: b.y + b.h + off, ax: b.x + b.w / 2, ay: b.y + b.h },
+        { side: 'left', x: b.x - off, y: b.y + b.h / 2, ax: b.x, ay: b.y + b.h / 2 },
+      ];
+    }
+
+    function hitConnectPort(wx, wy) {
+      const targetId = hoveredId || selectedId;
+      if (!targetId) return null;
+      const el = elements.find((x) => x.id === targetId);
+      if (!el) return null;
+      const tol = 11 / zoom;
+      for (const p of getConnectPorts(el)) {
+        if (Math.hypot(wx - p.x, wy - p.y) <= tol) {
+          return { elId: el.id, ...p };
+        }
+      }
+      return null;
+    }
+
+    function drawConnectPorts(el) {
+      const ports = getConnectPorts(el);
+      if (!ports.length) return;
+      const r = 6 / zoom;
+      ports.forEach((p) => {
+        const active = hoveredConnectPort && hoveredConnectPort.elId === el.id && hoveredConnectPort.side === p.side;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, active ? r * 1.35 : r, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#6965db' : '#ffffff';
+        ctx.strokeStyle = '#6965db';
+        ctx.lineWidth = 1.6 / zoom;
+        ctx.fill();
+        ctx.stroke();
+        // Tiny directional triangle/plus indicator
+        ctx.fillStyle = active ? '#ffffff' : '#6965db';
+        ctx.beginPath();
+        const a = p.side === 'right' ? 0 : p.side === 'bottom' ? Math.PI / 2 : p.side === 'left' ? Math.PI : -Math.PI / 2;
+        const ts = (active ? 3.8 : 2.8) / zoom;
+        ctx.moveTo(p.x + Math.cos(a) * ts, p.y + Math.sin(a) * ts);
+        ctx.lineTo(p.x + Math.cos(a + 2.3) * ts, p.y + Math.sin(a + 2.3) * ts);
+        ctx.lineTo(p.x + Math.cos(a - 2.3) * ts, p.y + Math.sin(a - 2.3) * ts);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
     function getHandles(b) {
       return [
         { name: 'nw', x: b.x - 5, y: b.y - 5 },
@@ -1491,6 +1551,14 @@
       drawDotGrid();
       elements.forEach(drawElement);
       if (currentEl) drawElement(currentEl);
+      // Draw hover quick-connect arrow handles on hovered or single-selected element
+      if (tool === 'select' && !isDrawing && !selectionBox) {
+        const portTargetId = hoveredId || (selectedIds.size === 1 ? selectedId : null);
+        if (portTargetId) {
+          const pEl = elements.find((x) => x.id === portTargetId);
+          if (pEl) drawConnectPorts(pEl);
+        }
+      }
       if (selectionBox) {
         const sb = {
           x: Math.min(selectionBox.x0, selectionBox.x1),
@@ -1556,6 +1624,31 @@
       }
 
       if (tool === 'select') {
+        // 1. Check quick-connect hover arrow handles first!
+        const port = hitConnectPort(pt.x, pt.y);
+        if (port) {
+          isDrawing = true;
+          hoveredConnectPort = null;
+          setSingleSelection(null);
+          syncPropsPanel();
+          currentEl = {
+            id: uid(),
+            type: 'arrow',
+            x: port.ax,
+            y: port.ay,
+            w: pt.x - port.ax,
+            h: pt.y - port.ay,
+            strokeColor,
+            fillColor: 'transparent',
+            fillStyle,
+            strokeWidth,
+            strokeStyle,
+            rough: roughMode,
+            seed: Math.floor(Math.random() * 10000),
+          };
+          render();
+          return;
+        }
         if (selectedIds.size === 1) {
           const curSel = elements.find((x) => x.id === selectedId);
           if (curSel) {
@@ -1647,8 +1740,31 @@
         render();
         return;
       }
-      if (!isDrawing) return;
       const pt = toWorld(e.clientX, e.clientY);
+      if (!isDrawing) {
+        // Update hover state for quick-connect arrow handles in select mode
+        if (tool === 'select') {
+          const port = hitConnectPort(pt.x, pt.y);
+          if (port) {
+            hoveredConnectPort = port;
+            hoveredId = port.elId;
+            canvas.style.cursor = 'crosshair';
+            render();
+            return;
+          }
+          hoveredConnectPort = null;
+          const hit = hitTest(pt.x, pt.y);
+          const nextHover = hit && hit.type !== 'line' && hit.type !== 'arrow' && hit.type !== 'pen' ? hit.id : null;
+          if (nextHover !== hoveredId) {
+            hoveredId = nextHover;
+            canvas.style.cursor = nextHover ? 'move' : 'default';
+            render();
+          } else {
+            canvas.style.cursor = nextHover ? 'move' : 'default';
+          }
+        }
+        return;
+      }
 
       if (tool === 'eraser') {
         const hit = hitTest(pt.x, pt.y);
@@ -1656,6 +1772,13 @@
           elements = elements.filter((x) => x.id !== hit.id);
           render();
         }
+        return;
+      }
+
+      if (currentEl && currentEl.type === 'arrow') {
+        currentEl.w = pt.x - currentEl.x;
+        currentEl.h = pt.y - currentEl.y;
+        render();
         return;
       }
 
@@ -1737,8 +1860,6 @@
         render();
         return;
       }
-      if (tool === 'select' && selectedIds.size > 0) { saveHistory(); return; }
-      if (tool === 'eraser') { saveHistory(); return; }
       if (currentEl) {
         const b = getBounds(currentEl);
         if (b.w > 3 || b.h > 3 || (currentEl.points && currentEl.points.length > 2)) {
@@ -1749,7 +1870,10 @@
         }
         currentEl = null;
         render();
+        return;
       }
+      if (tool === 'select' && selectedIds.size > 0) { saveHistory(); return; }
+      if (tool === 'eraser') { saveHistory(); return; }
     });
 
     canvas.addEventListener('dblclick', (e) => {
@@ -1931,6 +2055,34 @@
         selectedId = selectedIds.size === 1 ? Array.from(selectedIds)[0] : null;
         setTool('select');
         syncPropsPanel();
+        render();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && selectedIds.size > 0) {
+        e.preventDefault();
+        clipboardEls = JSON.parse(JSON.stringify(elements.filter((x) => selectedIds.has(x.id))));
+        pasteCount = 0;
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clipboardEls.length > 0) {
+        e.preventDefault();
+        pasteCount++;
+        const offset = 28 * pasteCount;
+        const newIds = new Set();
+        clipboardEls.forEach((src) => {
+          const copy = JSON.parse(JSON.stringify(src));
+          copy.id = uid();
+          copy.x += offset;
+          copy.y += offset;
+          if (copy.points) copy.points.forEach((p) => { p.x += offset; p.y += offset; });
+          elements.push(copy);
+          newIds.add(copy.id);
+        });
+        selectedIds = newIds;
+        selectedId = newIds.size === 1 ? Array.from(newIds)[0] : null;
+        setTool('select');
+        syncPropsPanel();
+        saveHistory();
         render();
         return;
       }
