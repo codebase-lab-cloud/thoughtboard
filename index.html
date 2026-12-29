@@ -105,6 +105,81 @@
       flex-shrink: 0;
     }
 
+    /* Collapsible Pages Sidebar */
+    .pages-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100dvh;
+      width: 220px;
+      background: var(--panel);
+      border-right: 1px solid var(--panel-border);
+      box-shadow: var(--shadow);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      transition: transform 0.2s ease;
+    }
+    .pages-sidebar.collapsed { transform: translateX(-100%); }
+    .pages-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .pages-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .page-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      border: 1px solid transparent;
+    }
+    .page-item:hover { background: var(--hover); }
+    .page-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .page-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 4px;
+    }
+    .page-del:hover { color: #e03131; }
+    .sidebar-toggle {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 26;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+    .sidebar-toggle:hover { background: var(--hover); }
+
     /* Left Properties Panel */
     .props-panel {
       position: fixed;
@@ -263,7 +338,55 @@
     <button class="tool-btn" data-tool="text" title="Text (T / 8)">T<span class="kbd">8</span></button>
     <button class="tool-btn" data-tool="eraser" title="Eraser (E / 9)">⌫<span class="kbd">9</span></button>
     <div class="sep"></div>
+    <button class="tool-btn" id="add-table-btn" title="Insert Table">⊞</button>
+    <button class="tool-btn" id="diagrams-btn" title="Insert Flowchart / Charts">❖</button>
+    <button class="tool-btn" id="data-icons-btn" title="Data & Flowchart Icons">🗄️</button>
+    <div class="sep"></div>
     <button class="tool-btn" id="theme-btn" title="Toggle Dark/Light">🌙</button>
+  </div>
+
+  <!-- Sidebar Toggle & Collapsible Pages Sidebar -->
+  <button class="sidebar-toggle" id="sidebar-toggle" title="Toggle Pages">☰ Pages</button>
+  <aside class="pages-sidebar collapsed" id="pages-sidebar">
+    <div class="pages-header">
+      <span>Pages</span>
+      <button class="pill-btn" id="close-sidebar" title="Collapse">✕</button>
+    </div>
+    <div class="pages-list" id="pages-list"></div>
+    <button class="action-pill primary" id="new-page-btn" style="width:100%;">+ New Page</button>
+  </aside>
+
+  <!-- Diagrams & Data Icons Popover -->
+  <div id="diagrams-menu" class="props-panel" style="display:none; left:50%; transform:translateX(-50%); top:66px; width:240px;">
+    <div class="prop-group">
+      <label>Insert Diagram</label>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button class="opt-btn" data-diagram="flowchart">Flowchart</button>
+        <button class="opt-btn" data-diagram="hierarchy">Hierarchical Chart</button>
+        <button class="opt-btn" data-diagram="treemap">Treemap Chart</button>
+        <button class="opt-btn" data-diagram="dendrogram">Dendrogram Chart</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="icons-menu" class="props-panel" style="display:none; left:50%; transform:translateX(-50%); top:66px; width:260px;">
+    <div class="prop-group">
+      <label>Data &amp; Flowchart Icons</label>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;" id="data-icons-grid">
+        <button class="opt-btn" data-icon="🗄️ Database">🗄️ DB</button>
+        <button class="opt-btn" data-icon="🖥️ Server">🖥️ Server</button>
+        <button class="opt-btn" data-icon="☁️ Cloud">☁️ Cloud</button>
+        <button class="opt-btn" data-icon="🔌 API">🔌 API</button>
+        <button class="opt-btn" data-icon="👤 User">👤 User</button>
+        <button class="opt-btn" data-icon="📄 File">📄 File</button>
+        <button class="opt-btn" data-icon="💾 Storage">💾 Store</button>
+        <button class="opt-btn" data-icon="🔀 Pipeline">🔀 Pipe</button>
+        <button class="opt-btn" data-icon="📊 Analytics">📊 Chart</button>
+        <button class="opt-btn" data-icon="🔒 Auth">🔒 Auth</button>
+        <button class="opt-btn" data-icon="📬 Queue">📬 Queue</button>
+        <button class="opt-btn" data-icon="🔍 Filter">🔍 Filter</button>
+      </div>
+    </div>
   </div>
 
   <!-- Top Right Export -->
@@ -334,8 +457,12 @@
     const ctx = canvas.getContext('2d');
     const textEditor = document.getElementById('text-editor');
 
-    const STORAGE_KEY = 'sketchboard_elements_v1';
-    let elements = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const STORAGE_KEY = 'sketchboard_pages_v1';
+    let pages = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [
+      { id: 'p1', name: 'Page 1', elements: JSON.parse(localStorage.getItem('sketchboard_elements_v1') || '[]') },
+    ];
+    let currentPageId = pages[0].id;
+    let elements = pages[0].elements;
     let history = [JSON.stringify(elements)];
     let historyIdx = 0;
 
@@ -364,11 +491,17 @@
     }
     window.addEventListener('resize', resize);
 
+    function savePages() {
+      const p = pages.find((x) => x.id === currentPageId);
+      if (p) p.elements = elements;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
+    }
+
     function saveHistory() {
       history = history.slice(0, historyIdx + 1);
       history.push(JSON.stringify(elements));
       historyIdx = history.length - 1;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(elements));
+      savePages();
     }
 
     function undo() {
@@ -376,7 +509,7 @@
         historyIdx--;
         elements = JSON.parse(history[historyIdx]);
         selectedId = null;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(elements));
+        savePages();
         render();
       }
     }
@@ -386,7 +519,7 @@
         historyIdx++;
         elements = JSON.parse(history[historyIdx]);
         selectedId = null;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(elements));
+        savePages();
         render();
       }
     }
@@ -852,6 +985,161 @@
       link.href = canvas.toDataURL('image/png');
       link.click();
     };
+
+    // Pages Sidebar
+    const sidebar = document.getElementById('pages-sidebar');
+    const pagesList = document.getElementById('pages-list');
+    document.getElementById('sidebar-toggle').onclick = () => sidebar.classList.toggle('collapsed');
+    document.getElementById('close-sidebar').onclick = () => sidebar.classList.add('collapsed');
+
+    function renderPages() {
+      pagesList.innerHTML = pages.map((p) => `
+        <div class="page-item ${p.id === currentPageId ? 'active' : ''}" data-pid="${p.id}">
+          <span>${p.name}</span>
+          ${pages.length > 1 ? `<button class="page-del" data-del="${p.id}" title="Delete">✕</button>` : ''}
+        </div>
+      `).join('');
+
+      pagesList.querySelectorAll('.page-item').forEach((item) => {
+        item.onclick = (e) => {
+          if (e.target.dataset.del) {
+            const delId = e.target.dataset.del;
+            pages = pages.filter((x) => x.id !== delId);
+            if (currentPageId === delId) {
+              currentPageId = pages[0].id;
+              elements = pages[0].elements;
+              history = [JSON.stringify(elements)];
+              historyIdx = 0;
+            }
+            savePages();
+            renderPages();
+            render();
+            return;
+          }
+          savePages();
+          currentPageId = item.dataset.pid;
+          const next = pages.find((x) => x.id === currentPageId);
+          elements = next.elements;
+          history = [JSON.stringify(elements)];
+          historyIdx = 0;
+          selectedId = null;
+          renderPages();
+          render();
+        };
+      });
+    }
+
+    document.getElementById('new-page-btn').onclick = () => {
+      savePages();
+      const id = 'p' + Date.now().toString(36);
+      const newPage = { id, name: `Page ${pages.length + 1}`, elements: [] };
+      pages.push(newPage);
+      currentPageId = id;
+      elements = newPage.elements;
+      history = [JSON.stringify(elements)];
+      historyIdx = 0;
+      selectedId = null;
+      savePages();
+      renderPages();
+      render();
+    };
+    renderPages();
+
+    // Helper to stamp elements
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const addShape = (type, x, y, w, h, fill = 'transparent', text = '') => {
+      elements.push({
+        id: uid(), type, x, y, w, h,
+        strokeColor, fillColor: fill, strokeWidth, rough: roughMode,
+        seed: Math.floor(Math.random() * 1000),
+      });
+      if (text) {
+        elements.push({
+          id: uid(), type: 'text', x: x + 12, y: y + h / 2 - 12, text, fontSize: 16,
+          strokeColor, fillColor: 'transparent', strokeWidth,
+        });
+      }
+    };
+
+    // Insert Table
+    document.getElementById('add-table-btn').onclick = () => {
+      const rows = Number(prompt('Rows:', '3')) || 3;
+      const cols = Number(prompt('Columns:', '3')) || 3;
+      const cw = 110, ch = 42, sx = 240, sy = 140;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          addShape('rect', sx + c * cw, sy + r * ch, cw, ch, r === 0 ? '#a5d8ff' : 'transparent', r === 0 ? `Col ${c + 1}` : '');
+        }
+      }
+      saveHistory();
+      render();
+    };
+
+    // Diagrams & Data Icons Menus
+    const diagMenu = document.getElementById('diagrams-menu');
+    const iconsMenu = document.getElementById('icons-menu');
+    document.getElementById('diagrams-btn').onclick = () => {
+      iconsMenu.style.display = 'none';
+      diagMenu.style.display = diagMenu.style.display === 'none' ? 'flex' : 'none';
+    };
+    document.getElementById('data-icons-btn').onclick = () => {
+      diagMenu.style.display = 'none';
+      iconsMenu.style.display = iconsMenu.style.display === 'none' ? 'flex' : 'none';
+    };
+
+    document.querySelectorAll('#diagrams-menu [data-diagram]').forEach((btn) => {
+      btn.onclick = () => {
+        const kind = btn.dataset.diagram;
+        diagMenu.style.display = 'none';
+        if (kind === 'flowchart') {
+          addShape('ellipse', 320, 100, 140, 56, '#b2f2bb', 'Start');
+          addShape('arrow', 390, 156, 0, 44);
+          addShape('rect', 310, 200, 160, 60, '#a5d8ff', 'Process');
+          addShape('arrow', 390, 260, 0, 44);
+          addShape('diamond', 315, 304, 150, 80, '#ffec99', 'Valid?');
+          addShape('arrow', 390, 384, 0, 44);
+          addShape('ellipse', 320, 428, 140, 56, '#ffc9c9', 'End');
+        } else if (kind === 'hierarchy') {
+          addShape('rect', 340, 100, 140, 52, '#eebefa', 'Root / CEO');
+          addShape('line', 410, 152, 0, 36);
+          addShape('line', 230, 188, 360, 0);
+          addShape('line', 230, 188, 0, 32);
+          addShape('line', 410, 188, 0, 32);
+          addShape('line', 590, 188, 0, 32);
+          addShape('rect', 160, 220, 140, 52, '#a5d8ff', 'Team A');
+          addShape('rect', 340, 220, 140, 52, '#a5d8ff', 'Team B');
+          addShape('rect', 520, 220, 140, 52, '#a5d8ff', 'Team C');
+        } else if (kind === 'treemap') {
+          addShape('rect', 220, 120, 240, 220, '#a5d8ff', 'Group A (50%)');
+          addShape('rect', 460, 120, 200, 120, '#b2f2bb', 'Group B (30%)');
+          addShape('rect', 460, 240, 110, 100, '#ffec99', 'C (12%)');
+          addShape('rect', 570, 240, 90, 100, '#ffc9c9', 'D (8%)');
+        } else if (kind === 'dendrogram') {
+          addShape('line', 200, 140, 100, 0);
+          addShape('line', 200, 220, 100, 0);
+          addShape('line', 300, 140, 0, 80);
+          addShape('line', 300, 180, 120, 0);
+          addShape('line', 200, 300, 100, 0);
+          addShape('line', 200, 380, 100, 0);
+          addShape('line', 300, 300, 0, 80);
+          addShape('line', 300, 340, 120, 0);
+          addShape('line', 420, 180, 0, 160);
+          addShape('line', 420, 260, 100, 0);
+          addShape('rect', 520, 235, 110, 50, '#eebefa', 'Cluster');
+        }
+        saveHistory();
+        render();
+      };
+    });
+
+    document.querySelectorAll('#data-icons-grid [data-icon]').forEach((btn) => {
+      btn.onclick = () => {
+        iconsMenu.style.display = 'none';
+        addShape('rect', 320 + Math.random() * 60, 200 + Math.random() * 60, 140, 56, '#a5d8ff', btn.dataset.icon);
+        saveHistory();
+        render();
+      };
+    });
 
     resize();
   </script>
