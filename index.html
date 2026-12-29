@@ -983,7 +983,7 @@
         </div>
         <div class="prop-group" style="flex:1;">
           <label>Repository</label>
-          <input type="text" id="sync-repo" placeholder="thoughtboard-data" autocomplete="off" />
+          <input type="text" id="sync-repo" placeholder="web-hub" autocomplete="off" />
         </div>
       </div>
       <div class="modal-row">
@@ -2625,10 +2625,14 @@
 
     let githubConfig = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || 'null') || {
       owner: 'codebase-lab-cloud',
-      repo: '',
+      repo: 'web-hub',
       branch: 'main',
       path: 'thoughtboard-data.json',
     };
+    if (!githubConfig.owner) githubConfig.owner = 'codebase-lab-cloud';
+    if (!githubConfig.repo) githubConfig.repo = 'web-hub';
+    if (!githubConfig.branch) githubConfig.branch = 'main';
+    if (!githubConfig.path) githubConfig.path = 'thoughtboard-data.json';
     // PAT is kept in memory only — never written to localStorage, matching trackr
     let githubToken = null;
     let remoteSha = null;
