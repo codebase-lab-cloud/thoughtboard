@@ -1,6 +1,6 @@
 {
-  "name": "SketchBoard — Whiteboard & Diagram Studio",
-  "short_name": "SketchBoard",
+  "name": "ThoughtBoard — Sketch & Mindmap Studio",
+  "short_name": "ThoughtBoard",
   "description": "Excalidraw-style sketchy whiteboard with multi-page navigation, custom flowcharts, hierarchy charts, treemaps, dendrograms, tables, and data icons.",
   "start_url": "./",
   "display": "standalone",
