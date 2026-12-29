@@ -1,25 +1,17 @@
-# Senior Analyst to Lead / Architect Career Accelerator 🚀
+# ThoughtBoard — Sketch & Mindmap Studio
 
-A structured, interactive 22-week career progression roadmap and competency development web application designed for Senior Analysts transitioning into Lead, SME, and Associate Architect roles.
+A fast, Excalidraw-style sketchy whiteboard, mindmap, and diagram studio that runs right in your browser (desktop & mobile PWA) with **private GitHub repo JSON sync**.
 
-## 🌐 Live Web App (PWA)
-**Live on GitHub Pages:** [https://codebase-lab-cloud.github.io/upskilling/](https://codebase-lab-cloud.github.io/upskilling/)
+## Live App
+- https://codebase-lab-cloud.github.io/upskilling/ *(or `/thoughtboard/` once renamed in GitHub Settings)*
 
----
-
-## ✨ Features
-
-- **22-Week Structured Sprint Roadmap**:
-  - **Phase 1 · Consulting Foundations (Wk 1-4)**: MECE principle, Pyramid Principle executive communication, hypothesis matrices, profitability & market entry case frameworks.
-  - **Phase 2 · Data Foundations & BI (Wk 5-10)**: Advanced SQL (Window functions, CTEs, optimization), Advanced Excel (Power Query, dynamic arrays), BI Data Modeling (Star schemas, DAX time intelligence / Tableau LOD), Cohort retention decay analysis.
-  - **Phase 3 · Statistics & Python (Wk 11-16)**: Descriptive statistics, Welch's t-tests, Chi-square tests, A/B test design & power calculations, RFM segmentation, and production-grade Pandas/Seaborn pipelines.
-  - **Phase 4 · Advanced Analytics & Capstone (Wk 17-22)**: OLS regression diagnostics, time series forecasting, ML classification & clustering, executive data storytelling, end-to-end consulting capstone project, and portfolio/STAR interview prep.
-- **Dynamic Task Extensibility**: Add custom tasks/deliverables to any week, or add entirely new custom modules and specialized learning tracks.
-- **Clean Vector SVG Design**: Professional inline SVG icons throughout navigation, pillars, cards, and HUD (zero emojis).
-- **True OLED Dark Mode & Crisp Light Theme**: Pitch black `#000000` dark mode and high-contrast light mode with one-click toggling and auto-persistence.
-- **Mobile Responsive (iPhone 15 Optimized)**: Safe-area insets (`env(safe-area-inset-top)`, `env(safe-area-inset-bottom)`), thumb-friendly navigation bar, touch targets $\ge 44\text{px}$, and responsive slide-up modal sheets.
-- **PWA Ready**: Web App Manifest (`manifest.json`), Apple touch icons, and standalone home screen installability on iOS and Android.
-- **MECE Issue Tree & SCQA Canvas**: Interactive consulting hypothesis builder with preloaded templates for Profitability and Churn cases.
-- **Strategic Competency Mind Map**: 6 core capability domains with 4-level mastery tracking (`Novice` $\rightarrow$ `Competent` $\rightarrow$ `Practitioner` $\rightarrow$ `SME / Lead`).
-- **Deep Work Focus Timer**: 25-minute Pomodoro focus timer with sprint counter and hourly logging.
-- **Zero Local Footprint**: 100% client-side with persistent `localStorage` and JSON backup/restore.
+## Features
+- **Sketchy & Clean Modes**: True hand-drawn double-pass lines, bowed strokes, corner overshoot, and diagonal **hachure fills** (plus Clean mode and Solid fill toggle).
+- **Drawing Tools**: Select / Marquee Multi-Select (`1`/`V`), Rectangle (`2`/`R`), Dotted Frame (`F`), Ellipse (`3`/`O`), Diamond (`4`/`D`), Arrow (`5`/`A`), Line (`6`/`L`), Freehand Pen (`7`/`P`), Direct-on-Canvas Text (`8`/`T`), Sticky Notes (`N`), and Eraser (`9`/`E`).
+- **Quick-Connect Hover Arrows**: Hover over any shape, icon, sticky note, or table to drag out anchored arrows directly from any edge.
+- **Interactive Chart & Table Builders**: Create custom **Flowcharts**, **Hierarchical Charts**, **Treemaps**, **Dendrograms**, and editable **Tables** with your own data.
+- **16 Data & Flowchart Vector Icons**: Database, Server, Cloud, API, User, Document, Storage, Pipeline, Analytics, Auth, Queue, Filter, Warehouse, Stream, ML Model, and Dashboard.
+- **Pages & Collapsible Folders**: Organize boards into folders/groups with in-app modals (rename, duplicate, move, delete).
+- **Links & Formatting**: Attach clickable URLs to any element, format text (size, bold, italic, alignment) in the unified properties panel, `Shift + Scroll` to pan horizontally, `Ctrl+C`/`V`/`Z`/`Y`/`A`/`D`.
+- **Private GitHub Repo Sync (`web-hub`)**: Stores all pages and folders in `thoughtboard-data.json` inside your private `codebase-lab-cloud/web-hub` repository using a **memory-only** fine-grained PAT (`Contents: Read & write`), replicating `trackr`'s sync architecture.
+- **Mobile & PWA Ready**: Responsive layouts, safe-area insets, mobile Style drawer, two-finger pinch-to-zoom, and custom ThoughtBoard icons.
