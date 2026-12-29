@@ -818,12 +818,14 @@
     <div class="prop-group">
       <label>Fill</label>
       <div class="swatches" id="fill-swatches">
-        <div class="swatch transparent active" data-color="transparent"></div>
-        <div class="swatch" data-color="#ffc9c9" style="background:#ffc9c9"></div>
-        <div class="swatch" data-color="#b2f2bb" style="background:#b2f2bb"></div>
-        <div class="swatch" data-color="#a5d8ff" style="background:#a5d8ff"></div>
-        <div class="swatch" data-color="#ffec99" style="background:#ffec99"></div>
-        <div class="swatch" data-color="#eebefa" style="background:#eebefa"></div>
+        <div class="swatch transparent active" data-color="transparent" title="No fill"></div>
+        <div class="swatch" data-color="#ffc9c9" style="background:#ffc9c9" title="Pink"></div>
+        <div class="swatch" data-color="#b2f2bb" style="background:#b2f2bb" title="Green"></div>
+        <div class="swatch" data-color="#a5d8ff" style="background:#a5d8ff" title="Blue"></div>
+        <div class="swatch" data-color="#ffec99" style="background:#ffec99" title="Yellow"></div>
+        <div class="swatch" data-color="#eebefa" style="background:#eebefa" title="Purple"></div>
+        <div class="swatch" data-color="#ffd8a8" style="background:#ffd8a8" title="Orange"></div>
+        <input type="color" id="fill-custom" value="#a5d8ff" title="Custom sketchy fill color" style="width:22px;height:22px;border:none;padding:0;background:none;cursor:pointer;border-radius:6px;" />
       </div>
     </div>
     <div class="prop-group">
@@ -924,6 +926,24 @@
       <div class="modal-foot">
         <button class="action-pill" id="builder-cancel">Cancel</button>
         <button class="action-pill primary" id="builder-submit">Insert on Canvas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Input / Move Dialog Modal (replaces native browser prompt) -->
+  <div class="modal-backdrop" id="app-dialog">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head">
+        <h2 id="dlg-title">Input</h2>
+        <button class="mini-icon-btn" id="dlg-close" title="Close">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <input type="text" id="dlg-input" placeholder="Enter name..." />
+      <select id="dlg-select" style="display:none;width:100%;padding:10px;border-radius:8px;border:1px solid var(--panel-border);background:var(--bg);color:var(--text);font-size:13px;outline:none;"></select>
+      <div class="modal-foot">
+        <button class="action-pill" id="dlg-cancel">Cancel</button>
+        <button class="action-pill primary" id="dlg-ok">Save</button>
       </div>
     </div>
   </div>
@@ -1994,9 +2014,12 @@
       }
       if (currentEl) {
         const b = getBounds(currentEl);
+        const createdType = currentEl.type;
         if (b.w > 3 || b.h > 3 || (currentEl.points && currentEl.points.length > 2)) {
           elements.push(currentEl);
           setSingleSelection(currentEl.id);
+          // Auto-switch back to Select tool after drawing shapes (keep Pen active for continuous sketching)
+          if (createdType !== 'pen') setTool('select');
           syncPropsPanel();
           saveHistory();
         }
@@ -2099,8 +2122,13 @@
         document.querySelectorAll('#fill-swatches .swatch').forEach((x) => x.classList.remove('active'));
         s.classList.add('active');
         fillColor = s.dataset.color;
-        applyToSelected({ fillColor });
+        applyToSelected({ fillColor, fillStyle });
       };
+    });
+    document.getElementById('fill-custom').addEventListener('input', (e) => {
+      document.querySelectorAll('#fill-swatches .swatch').forEach((x) => x.classList.remove('active'));
+      fillColor = e.target.value;
+      applyToSelected({ fillColor, fillStyle });
     });
     document.querySelectorAll('#fillstyle-btns .opt-btn').forEach((b) => {
       b.onclick = () => {
@@ -2291,6 +2319,64 @@
       });
     };
 
+    /* ---------------- In-App Dialog Helper (No Native prompt()) ---------------- */
+    const dlg = document.getElementById('app-dialog');
+    const dlgTitle = document.getElementById('dlg-title');
+    const dlgInput = document.getElementById('dlg-input');
+    const dlgSelect = document.getElementById('dlg-select');
+    const dlgOk = document.getElementById('dlg-ok');
+
+    function openTextDialog(title, defaultValue, okLabel = 'Save') {
+      return new Promise((resolve) => {
+        dlgTitle.textContent = title;
+        dlgInput.style.display = 'block';
+        dlgSelect.style.display = 'none';
+        dlgInput.value = defaultValue || '';
+        dlgOk.textContent = okLabel;
+        dlg.classList.add('open');
+        setTimeout(() => { dlgInput.focus(); dlgInput.select(); }, 0);
+
+        const cleanup = (val) => {
+          dlg.classList.remove('open');
+          dlgOk.onclick = null;
+          dlgInput.onkeydown = null;
+          document.getElementById('dlg-cancel').onclick = null;
+          document.getElementById('dlg-close').onclick = null;
+          resolve(val);
+        };
+        dlgOk.onclick = () => cleanup(dlgInput.value.trim() || null);
+        document.getElementById('dlg-cancel').onclick = () => cleanup(null);
+        document.getElementById('dlg-close').onclick = () => cleanup(null);
+        dlgInput.onkeydown = (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); cleanup(dlgInput.value.trim() || null); }
+          if (ev.key === 'Escape') { ev.preventDefault(); cleanup(null); }
+        };
+      });
+    }
+
+    function openSelectDialog(title, options, currentVal) {
+      return new Promise((resolve) => {
+        dlgTitle.textContent = title;
+        dlgInput.style.display = 'none';
+        dlgSelect.style.display = 'block';
+        dlgSelect.innerHTML = options.map((o) => `<option value="${o.value}" ${o.value === currentVal ? 'selected' : ''}>${o.label}</option>`).join('');
+        dlgOk.textContent = 'Move';
+        dlg.classList.add('open');
+        setTimeout(() => dlgSelect.focus(), 0);
+
+        const cleanup = (val) => {
+          dlg.classList.remove('open');
+          dlgOk.onclick = null;
+          document.getElementById('dlg-cancel').onclick = null;
+          document.getElementById('dlg-close').onclick = null;
+          resolve(val);
+        };
+        dlgOk.onclick = () => cleanup(dlgSelect.value);
+        document.getElementById('dlg-cancel').onclick = () => cleanup(null);
+        document.getElementById('dlg-close').onclick = () => cleanup(null);
+      });
+    }
+
     /* ---------------- Collapsible Pages Sidebar ---------------- */
     const sidebar = document.getElementById('pages-sidebar');
     const pagesList = document.getElementById('pages-list');
@@ -2358,8 +2444,9 @@
           if (fren) {
             e.stopPropagation();
             const f = folders.find((x) => x.id === fren.dataset.fren);
-            const nm = prompt('Rename folder:', f.name);
-            if (nm && nm.trim()) { f.name = nm.trim(); savePages(); renderPages(); }
+            void openTextDialog('Rename Folder', f.name, 'Rename').then((nm) => {
+              if (nm) { f.name = nm; savePages(); renderPages(); }
+            });
             return;
           }
           if (fdel) {
@@ -2384,21 +2471,21 @@
           if (mv) {
             e.stopPropagation();
             const p = pages.find((x) => x.id === mv.dataset.mv);
-            const list = ['0: (No folder)', ...folders.map((f, i) => `${i + 1}: ${f.name}`)].join('\n');
-            const pick = prompt(`Move "${p.name}" to folder:\n${list}`, '0');
-            if (pick !== null) {
-              const n = parseInt(pick, 10);
-              if (n === 0) p.folderId = null;
-              else if (n >= 1 && n <= folders.length) p.folderId = folders[n - 1].id;
-              savePages(); renderPages();
-            }
+            const opts = [{ value: '', label: '(No folder)' }, ...folders.map((f) => ({ value: f.id, label: f.name }))];
+            void openSelectDialog(`Move "${p.name}"`, opts, p.folderId || '').then((val) => {
+              if (val !== null) {
+                p.folderId = val || null;
+                savePages(); renderPages();
+              }
+            });
             return;
           }
           if (ren) {
             e.stopPropagation();
             const p = pages.find((x) => x.id === ren.dataset.ren);
-            const nm = prompt('Rename page:', p.name);
-            if (nm && nm.trim()) { p.name = nm.trim(); savePages(); renderPages(); }
+            void openTextDialog('Rename Page', p.name, 'Rename').then((nm) => {
+              if (nm) { p.name = nm; savePages(); renderPages(); }
+            });
             return;
           }
           if (dup) {
@@ -2436,10 +2523,11 @@
 
     document.getElementById('new-page-btn').onclick = () => createPageInFolder(null);
     document.getElementById('new-folder-btn').onclick = () => {
-      const nm = prompt('New folder name:', `Group ${folders.length + 1}`);
-      if (!nm || !nm.trim()) return;
-      folders.push({ id: 'f' + uid(), name: nm.trim(), collapsed: false });
-      savePages(); renderPages();
+      void openTextDialog('New Folder / Group', `Group ${folders.length + 1}`, 'Create').then((nm) => {
+        if (!nm) return;
+        folders.push({ id: 'f' + uid(), name: nm, collapsed: false });
+        savePages(); renderPages();
+      });
     };
     renderPages();
 
