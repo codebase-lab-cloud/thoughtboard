@@ -426,20 +426,20 @@
       top: 12px;
       right: 12px;
       display: flex;
-      gap: 6px;
+      gap: 4px;
       z-index: 20;
     }
     .action-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: var(--panel);
       border: 1px solid var(--panel-border);
       color: var(--text);
-      padding: 8px 11px;
+      padding: 7px 9px;
       border-radius: 10px;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       box-shadow: var(--shadow);
     }
@@ -500,45 +500,24 @@
       z-index: 15;
     }
 
-    /* Right-side Floating Text & Link Inspector */
-    .right-inspector {
-      position: fixed;
-      top: 66px;
-      right: 12px;
-      width: 228px;
-      background: var(--panel);
-      border: 1px solid var(--panel-border);
-      border-radius: 12px;
-      padding: 12px;
-      box-shadow: var(--shadow);
-      z-index: 19;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 12px;
-    }
-    .right-inspector.open { display: flex; }
-    .right-inspector input[type="text"],
-    .right-inspector input[type="url"],
-    .right-inspector textarea {
+    /* Unified Left Properties Panel (includes Text & Link when selected) */
+
+    #props-panel input[type="text"],
+    #props-panel input[type="url"],
+    #props-panel textarea {
       width: 100%;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--panel-border);
       border-radius: 7px;
-      padding: 7px 8px;
-      font-size: 12px;
+      padding: 6px 8px;
+      font-size: 11.5px;
       outline: none;
     }
-    .right-inspector input:focus,
-    .right-inspector textarea:focus { border-color: var(--accent); }
-    .right-inspector textarea {
-      min-height: 54px;
-      resize: vertical;
-      line-height: 1.35;
-    }
+    #props-panel textarea { min-height: 46px; resize: vertical; line-height: 1.35; }
+    #props-panel input:focus, #props-panel textarea:focus { border-color: var(--accent); }
 
-    /* Inline Direct-on-Canvas Text Editor (Figma / Excalidraw style) */
+    /* Inline Direct-on-Canvas Text Editor (Figma / Excalidraw style, no overlap) */
     #text-editor {
       position: fixed;
       display: none;
@@ -822,8 +801,12 @@
     <div class="icons-grid" id="data-icons-grid"></div>
   </div>
 
-  <!-- Top Right Export / Save / Clear -->
+  <!-- Top Right Export / Save / Sync / Clear -->
   <div class="top-right">
+    <button class="action-pill" id="sync-btn" title="Cloud Sync across devices (GitHub Gist)">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+      Sync
+    </button>
     <button class="action-pill" id="save-json" title="Export Scene JSON">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       JSON
@@ -915,6 +898,42 @@
         </button>
       </div>
     </div>
+    <div id="right-inspector" style="display:none;flex-direction:column;gap:9px;border-top:1px solid var(--panel-border);padding-top:10px;">
+      <div class="prop-group">
+        <label>Text / Label</label>
+        <textarea id="ri-text" placeholder="Type text directly..."></textarea>
+      </div>
+      <div class="prop-group">
+        <label>Font Size</label>
+        <div class="btn-row" id="ri-size-btns">
+          <button class="opt-btn" data-fsz="12">S</button>
+          <button class="opt-btn" data-fsz="15">M</button>
+          <button class="opt-btn" data-fsz="20">L</button>
+          <button class="opt-btn" data-fsz="28">XL</button>
+        </div>
+      </div>
+      <div class="prop-group">
+        <label>Format &amp; Align</label>
+        <div class="btn-row">
+          <button class="opt-btn" id="ri-bold" title="Bold"><strong>B</strong></button>
+          <button class="opt-btn" id="ri-italic" title="Italic"><em>I</em></button>
+          <button class="opt-btn" data-align="left" title="Align Left">L</button>
+          <button class="opt-btn" data-align="center" title="Align Center">C</button>
+          <button class="opt-btn" data-align="right" title="Align Right">R</button>
+        </div>
+      </div>
+      <div class="prop-group">
+        <label>Link (URL)</label>
+        <input type="url" id="ri-link" placeholder="https://example.com" />
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="opt-btn" id="ri-open-link" title="Open link in new tab">
+            <svg class="ic sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Open
+          </button>
+          <button class="opt-btn" id="ri-clear-link" title="Remove link">Remove</button>
+        </div>
+      </div>
+    </div>
   </aside>
 
   <!-- Bottom Left Zoom & Undo/Redo -->
@@ -947,49 +966,34 @@
     Style
   </button>
 
-  <!-- Right-Side Floating Text & Link Inspector -->
-  <aside class="right-inspector" id="right-inspector" aria-label="Text &amp; Link Inspector">
-    <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);letter-spacing:0.4px;">
-      <span>Text &amp; Link</span>
-      <button class="mini-icon-btn" id="ri-close" title="Close">
-        <svg class="ic sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="prop-group">
-      <label>Text / Label</label>
-      <textarea id="ri-text" placeholder="Type text directly..."></textarea>
-    </div>
-    <div class="prop-group">
-      <label>Font Size</label>
-      <div class="btn-row" id="ri-size-btns">
-        <button class="opt-btn" data-fsz="12">S</button>
-        <button class="opt-btn" data-fsz="15">M</button>
-        <button class="opt-btn" data-fsz="20">L</button>
-        <button class="opt-btn" data-fsz="28">XL</button>
-      </div>
-    </div>
-    <div class="prop-group">
-      <label>Format &amp; Align</label>
-      <div class="btn-row">
-        <button class="opt-btn" id="ri-bold" title="Bold"><strong>B</strong></button>
-        <button class="opt-btn" id="ri-italic" title="Italic"><em>I</em></button>
-        <button class="opt-btn" data-align="left" title="Align Left">L</button>
-        <button class="opt-btn" data-align="center" title="Align Center">C</button>
-        <button class="opt-btn" data-align="right" title="Align Right">R</button>
-      </div>
-    </div>
-    <div class="prop-group">
-      <label>Link (URL)</label>
-      <input type="url" id="ri-link" placeholder="https://example.com" />
-      <div class="btn-row" style="margin-top:6px;">
-        <button class="opt-btn" id="ri-open-link" title="Open link in new tab">
-          <svg class="ic sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-          Open
+  <!-- GitHub Private Gist Cloud Sync Modal -->
+  <div class="modal-backdrop" id="sync-modal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h2>Cloud Sync (Private GitHub Gist)</h2>
+        <button class="mini-icon-btn" id="sync-close" title="Close">
+          <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-        <button class="opt-btn" id="ri-clear-link" title="Remove link">Remove</button>
+      </div>
+      <p class="modal-desc">Save all pages &amp; folders to your own <strong>private GitHub Gist</strong> so you can open them on phone &amp; laptop. Your token stays in this browser only.</p>
+      <div class="prop-group">
+        <label>GitHub Personal Access Token (with gist scope)</label>
+        <input type="text" id="sync-token" placeholder="github_pat_... or ghp_..." autocomplete="off" />
+      </div>
+      <div class="prop-group">
+        <label>Gist ID (leave blank to create a new private Gist on first Push)</label>
+        <input type="text" id="sync-gist-id" placeholder="Auto-created on first push" autocomplete="off" />
+      </div>
+      <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" id="sync-auto" /> Auto-push changes after edits
+      </label>
+      <div id="sync-status" style="font-size:12px;color:var(--muted);min-height:18px;"></div>
+      <div class="modal-foot">
+        <button class="action-pill" id="sync-pull">Pull from Cloud</button>
+        <button class="action-pill primary" id="sync-push">Push to Cloud</button>
       </div>
     </div>
-  </aside>
+  </div>
 
   <!-- Chart / Table Builder Modal -->
   <div class="modal-backdrop" id="builder-modal">
@@ -1092,6 +1096,7 @@
     let selectedIds = new Set();
     let hoveredId = null;
     let hoveredConnectPort = null; // { elId, side, x, y }
+    let editingElementId = null;
     let clipboardEls = [];
     let pasteCount = 0;
     let selectionBox = null;
@@ -1483,14 +1488,14 @@
         sketchLine(b.x + b.w, b.y, b.x + b.w, b.y + b.h, seed + 13, r, st, sw);
         sketchLine(b.x + b.w, b.y + b.h, b.x, b.y + b.h, seed + 29, r, st, sw);
         sketchLine(b.x, b.y + b.h, b.x, b.y, seed + 47, r, st, sw);
-        if (el.label) {
+        if (el.label && el.id !== editingElementId) {
           drawCenteredLabel(el.label, b.x, b.y, b.w, b.h, contrastText(el.fillColor, el.strokeColor, fs, r), el.fontSize || 15, r, el);
         }
       } else if (el.type === 'ellipse') {
         const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rx = b.w / 2, ry = b.h / 2;
         drawFill(() => ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2), b, el.fillColor, r, fs, seed);
         sketchEllipseStroke(cx, cy, rx, ry, seed, r, st, sw);
-        if (el.label) {
+        if (el.label && el.id !== editingElementId) {
           drawCenteredLabel(el.label, b.x, b.y, b.w, b.h, contrastText(el.fillColor, el.strokeColor, fs, r), el.fontSize || 14, r, el);
         }
       } else if (el.type === 'diamond') {
@@ -1504,7 +1509,7 @@
         for (let i = 0; i < 4; i++) {
           sketchLine(pts[i][0], pts[i][1], pts[(i + 1) % 4][0], pts[(i + 1) % 4][1], seed + i * 19, r, st, sw);
         }
-        if (el.label) {
+        if (el.label && el.id !== editingElementId) {
           drawCenteredLabel(el.label, b.x + b.w * 0.16, b.y + b.h * 0.16, b.w * 0.68, b.h * 0.68, contrastText(el.fillColor, el.strokeColor, fs, r), el.fontSize || 13, r, el);
         }
       } else if (el.type === 'line' || el.type === 'arrow') {
@@ -1538,18 +1543,20 @@
         ctx.stroke();
         ctx.setLineDash([]);
       } else if (el.type === 'text') {
-        const fontSize = el.fontSize || 20;
-        const weight = el.fontWeight || '400';
-        const fStyle = el.fontStyle || 'normal';
-        const align = el.textAlign || 'left';
-        ctx.font = `${fStyle} ${weight} ${fontSize}px ${r ? '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive' : '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'}`;
-        ctx.fillStyle = sCol;
-        ctx.textAlign = align;
-        ctx.textBaseline = 'top';
-        const tx = align === 'center' ? b.x + b.w / 2 : align === 'right' ? b.x + b.w : el.x;
-        (el.text || '').split('\n').forEach((line, idx) => {
-          ctx.fillText(line, tx, el.y + idx * fontSize * 1.3);
-        });
+        if (el.id !== editingElementId) {
+          const fontSize = el.fontSize || 20;
+          const weight = el.fontWeight || '400';
+          const fStyle = el.fontStyle || 'normal';
+          const align = el.textAlign || 'left';
+          ctx.font = `${fStyle} ${weight} ${fontSize}px ${r ? '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive' : '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'}`;
+          ctx.fillStyle = sCol;
+          ctx.textAlign = align;
+          ctx.textBaseline = 'top';
+          const tx = align === 'center' ? b.x + b.w / 2 : align === 'right' ? b.x + b.w : el.x;
+          (el.text || '').split('\n').forEach((line, idx) => {
+            ctx.fillText(line, tx, el.y + idx * fontSize * 1.3);
+          });
+        }
       } else if (el.type === 'icon') {
         // Card with crisp vector icon + label
         drawFill(() => ctx.rect(b.x, b.y, b.w, b.h), b, el.fillColor || '#a5d8ff', r, fs, seed);
@@ -1560,7 +1567,7 @@
         const iconSize = Math.min(34, Math.min(b.w, b.h) * 0.48);
         const icColor = contrastText(el.fillColor || '#a5d8ff', el.strokeColor, fs, r);
         drawCanvasVectorIcon(el.iconId, b.x + b.w / 2, b.y + b.h * 0.4, iconSize, icColor);
-        if (el.label) {
+        if (el.label && el.id !== editingElementId) {
           drawCenteredLabel(el.label, b.x, b.y + b.h * 0.62, b.w, b.h * 0.34, icColor, 12.5, r);
         }
       } else if (el.type === 'sticky') {
@@ -1604,7 +1611,7 @@
         sketchLine(b.x, b.y + b.h, b.x, b.y, seed + 61, r, 'solid', 1.5);
         ctx.restore();
 
-        if (el.label) {
+        if (el.label && el.id !== editingElementId) {
           drawCenteredLabel(el.label, b.x + 6, b.y + 8, b.w - 12, b.h - 20, '#1b1b1f', el.fontSize || 14.5, r, el);
         }
       } else if (el.type === 'table' && el.cells) {
@@ -2173,8 +2180,14 @@
     });
 
     function openTextEditor(cx, cy, wx, wy, targetEl = null) {
+      editingElementId = targetEl ? targetEl.id : null;
+      render(); // hide underlying canvas label so there is ZERO text overlap!
+
       const fs = Math.max(14, (targetEl?.fontSize || 18) * zoom);
       textEditor.style.display = 'block';
+      textEditor.style.background = targetEl
+        ? (targetEl.type === 'sticky' ? (targetEl.fillColor === 'transparent' ? '#ffec99' : targetEl.fillColor) : 'var(--canvas-bg)')
+        : 'transparent';
       textEditor.style.fontSize = `${fs}px`;
       textEditor.style.fontWeight = targetEl?.fontWeight || (targetEl && targetEl.type !== 'text' ? '600' : '400');
       textEditor.style.fontStyle = targetEl?.fontStyle || 'normal';
@@ -2185,10 +2198,10 @@
 
       if (targetEl && targetEl.type !== 'text' && targetEl.type !== 'line' && targetEl.type !== 'arrow') {
         const b = getBounds(targetEl);
-        textEditor.style.left = `${Math.max(10, b.x * zoom + pan.x + 8)}px`;
-        textEditor.style.top = `${Math.max(10, b.y * zoom + pan.y + b.h * zoom * 0.25)}px`;
-        textEditor.style.width = `${Math.max(140, b.w * zoom - 16)}px`;
-        textEditor.style.minHeight = `${Math.max(40, b.h * zoom * 0.5)}px`;
+        textEditor.style.left = `${Math.max(10, b.x * zoom + pan.x + 10)}px`;
+        textEditor.style.top = `${Math.max(10, b.y * zoom + pan.y + b.h * zoom * 0.2)}px`;
+        textEditor.style.width = `${Math.max(140, b.w * zoom - 20)}px`;
+        textEditor.style.minHeight = `${Math.max(40, b.h * zoom * 0.6)}px`;
       } else {
         textEditor.style.left = `${Math.min(window.innerWidth - 220, cx)}px`;
         textEditor.style.top = `${Math.min(window.innerHeight - 80, cy)}px`;
@@ -2199,7 +2212,7 @@
       textEditor.value = targetEl ? (targetEl.type === 'text' ? targetEl.text : targetEl.label || '') : '';
       const autoResize = () => {
         textEditor.style.height = 'auto';
-        textEditor.style.height = `${Math.max(38, textEditor.scrollHeight + 6)}px`;
+        textEditor.style.height = `${Math.max(38, textEditor.scrollHeight + 4)}px`;
         const maxLine = Math.max(...textEditor.value.split('\n').map((l) => l.length), 12);
         if (!targetEl || targetEl.type === 'text') {
           textEditor.style.width = `${Math.min(window.innerWidth - 40, Math.max(200, maxLine * fs * 0.62 + 24))}px`;
@@ -2215,6 +2228,7 @@
         textEditor.style.display = 'none';
         textEditor.onblur = null;
         textEditor.oninput = null;
+        editingElementId = null;
         if (targetEl) {
           if (targetEl.type === 'text') {
             if (val) targetEl.text = val;
@@ -2232,11 +2246,19 @@
           });
           saveHistory();
           render();
+        } else {
+          render();
         }
       };
       textEditor.onblur = commit;
       textEditor.onkeydown = (ev) => {
-        if (ev.key === 'Escape') { textEditor.onblur = null; textEditor.oninput = null; textEditor.style.display = 'none'; }
+        if (ev.key === 'Escape') {
+          textEditor.onblur = null;
+          textEditor.oninput = null;
+          textEditor.style.display = 'none';
+          editingElementId = null;
+          render();
+        }
         if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); commit(); }
       };
     }
@@ -2256,7 +2278,6 @@
     const riLink = document.getElementById('ri-link');
     const riBold = document.getElementById('ri-bold');
     const riItalic = document.getElementById('ri-italic');
-    document.getElementById('ri-close').onclick = () => rightInsp.classList.remove('open');
 
     function syncPropsPanel() {
       const selBox = document.getElementById('sel-actions');
@@ -2267,7 +2288,7 @@
       if (selectedIds.size === 1) {
         const el = elements.find((x) => x.id === selectedId);
         if (el && el.type !== 'pen' && el.type !== 'table') {
-          rightInsp.classList.add('open');
+          rightInsp.style.display = 'flex';
           riText.value = el.type === 'text' ? (el.text || '') : (el.label || '');
           riLink.value = el.link || '';
           riBold.classList.toggle('active', el.fontWeight === '700');
@@ -2279,7 +2300,7 @@
           return;
         }
       }
-      rightInsp.classList.remove('open');
+      rightInsp.style.display = 'none';
     }
 
     riText.addEventListener('input', () => {
@@ -2562,6 +2583,115 @@
           }
         } catch {}
       });
+    };
+
+    /* ---------------- GitHub Private Gist Cloud Sync ---------------- */
+    const SYNC_KEY = 'thoughtboard_sync_v1';
+    let syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || '{"token":"","gistId":"","auto":false}');
+    let syncTimer = null;
+
+    const syncModal = document.getElementById('sync-modal');
+    const syncTokenEl = document.getElementById('sync-token');
+    const syncGistEl = document.getElementById('sync-gist-id');
+    const syncAutoEl = document.getElementById('sync-auto');
+    const syncStatusEl = document.getElementById('sync-status');
+
+    function setSyncStatus(msg, isErr = false) {
+      syncStatusEl.textContent = msg;
+      syncStatusEl.style.color = isErr ? 'var(--danger)' : 'var(--muted)';
+    }
+
+    function saveSyncCfg() {
+      syncCfg = {
+        token: syncTokenEl.value.trim(),
+        gistId: syncGistEl.value.trim(),
+        auto: syncAutoEl.checked,
+      };
+      localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+    }
+
+    async function pushToGist() {
+      saveSyncCfg();
+      if (!syncCfg.token) { setSyncStatus('Enter a GitHub PAT with gist scope first.', true); return; }
+      setSyncStatus('Pushing workspace to private GitHub Gist...');
+      const payload = JSON.stringify({ pages, folders, updatedAt: Date.now() });
+      const body = {
+        description: 'ThoughtBoard Cloud Workspace (private sync)',
+        public: false,
+        files: { 'thoughtboard-workspace.json': { content: payload } },
+      };
+      try {
+        const url = syncCfg.gistId
+          ? `https://api.github.com/gists/${syncCfg.gistId}`
+          : 'https://api.github.com/gists';
+        const res = await fetch(url, {
+          method: syncCfg.gistId ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${syncCfg.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!syncCfg.gistId && data.id) {
+          syncCfg.gistId = data.id;
+          syncGistEl.value = data.id;
+          localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+        }
+        setSyncStatus(`Synced! Gist ID: ${syncCfg.gistId} (${new Date().toLocaleTimeString()})`);
+      } catch (err) {
+        setSyncStatus(`Push failed: ${err.message}`, true);
+      }
+    }
+
+    async function pullFromGist() {
+      saveSyncCfg();
+      if (!syncCfg.token || !syncCfg.gistId) { setSyncStatus('Enter both Token and Gist ID to pull.', true); return; }
+      setSyncStatus('Pulling workspace from GitHub Gist...');
+      try {
+        const res = await fetch(`https://api.github.com/gists/${syncCfg.gistId}`, {
+          headers: { Authorization: `Bearer ${syncCfg.token}` },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const file = data.files?.['thoughtboard-workspace.json'];
+        if (!file?.content) throw new Error('No workspace file in Gist');
+        const parsed = JSON.parse(file.content);
+        if (Array.isArray(parsed.pages) && parsed.pages.length) {
+          pages = parsed.pages;
+          folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+          currentPageId = pages[0].id;
+          elements = pages[0].elements || [];
+          history = [JSON.stringify(elements)];
+          historyIdx = 0;
+          setSingleSelection(null);
+          savePages(); renderPages(); syncPropsPanel(); render();
+          setSyncStatus(`Pulled ${pages.length} page(s) (${new Date().toLocaleTimeString()})`);
+        }
+      } catch (err) {
+        setSyncStatus(`Pull failed: ${err.message}`, true);
+      }
+    }
+
+    document.getElementById('sync-btn').onclick = () => {
+      syncTokenEl.value = syncCfg.token || '';
+      syncGistEl.value = syncCfg.gistId || '';
+      syncAutoEl.checked = !!syncCfg.auto;
+      syncModal.classList.add('open');
+    };
+    document.getElementById('sync-close').onclick = () => syncModal.classList.remove('open');
+    document.getElementById('sync-push').onclick = () => void pushToGist();
+    document.getElementById('sync-pull').onclick = () => void pullFromGist();
+    syncAutoEl.onchange = saveSyncCfg;
+
+    const _origSavePages = savePages;
+    savePages = function () {
+      _origSavePages();
+      if (syncCfg.auto && syncCfg.token && syncCfg.gistId) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => void pushToGist(), 2000);
+      }
     };
 
     /* ---------------- In-App Dialog Helper (No Native prompt()) ---------------- */
