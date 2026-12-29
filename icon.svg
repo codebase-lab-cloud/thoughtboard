@@ -2,25 +2,25 @@
   <defs>
     <linearGradient id="sbBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#6965db"/>
-      <stop offset="100%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#4338ca"/>
     </linearGradient>
     <linearGradient id="sbPencil" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffec99"/>
       <stop offset="100%" stop-color="#fcc419"/>
     </linearGradient>
   </defs>
-  <!-- Rounded App Badge -->
-  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#sbBg)"/>
+  <!-- Full-bleed edge-to-edge background (no white borders on iOS/Android/PWA) -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#sbBg)"/>
   <!-- Subtle Sketch Canvas Card -->
-  <rect x="86" y="96" width="340" height="320" rx="34" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.32)" stroke-width="6"/>
+  <rect x="76" y="84" width="360" height="344" rx="40" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.3)" stroke-width="6"/>
   <!-- Connected Sketchy Flowchart Nodes -->
-  <rect x="130" y="148" width="118" height="66" rx="14" fill="#a5d8ff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
-  <circle cx="332" cy="181" r="34" fill="#b2f2bb" stroke="#ffffff" stroke-width="10"/>
-  <line x1="248" y1="181" x2="294" y2="181" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
-  <polygon points="189,254 244,306 189,358 134,306" fill="#eebefa" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
-  <line x1="189" y1="214" x2="189" y2="254" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <rect x="122" y="142" width="122" height="68" rx="14" fill="#a5d8ff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="332" cy="176" r="35" fill="#b2f2bb" stroke="#ffffff" stroke-width="10"/>
+  <line x1="244" y1="176" x2="293" y2="176" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="183,254 240,310 183,366 126,310" fill="#eebefa" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <line x1="183" y1="210" x2="183" y2="254" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
   <!-- Hand-drawn Pencil -->
-  <g transform="translate(332, 310) rotate(-42)">
+  <g transform="translate(332, 314) rotate(-42)">
     <rect x="-82" y="-22" width="132" height="44" rx="8" fill="url(#sbPencil)" stroke="#ffffff" stroke-width="9"/>
     <polygon points="50,-22 92,0 50,22" fill="#ffe8cc" stroke="#ffffff" stroke-width="9" stroke-linejoin="round"/>
     <polygon points="78,-7 92,0 78,7" fill="#1e1e26"/>
