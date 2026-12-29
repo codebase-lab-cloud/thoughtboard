@@ -2537,9 +2537,48 @@
       document.getElementById('zoom-label').textContent = `${Math.round(zoom * 100)}%`;
       render();
     };
+    function fitToScreen(padding = 28) {
+      if (!elements.length) {
+        pan = { x: 0, y: 0 };
+        zoom = 1;
+        const zl = document.getElementById('zoom-label');
+        if (zl) zl.textContent = '100%';
+        render();
+        return;
+      }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      elements.forEach((el) => {
+        const b = getBounds(el);
+        if (b.x < minX) minX = b.x;
+        if (b.y < minY) minY = b.y;
+        if (b.x + b.w > maxX) maxX = b.x + b.w;
+        if (b.y + b.h > maxY) maxY = b.y + b.h;
+      });
+      const contentW = Math.max(40, maxX - minX);
+      const contentH = Math.max(40, maxY - minY);
+      const isMob = window.innerWidth <= 860;
+      // Reserve space for top toolbar & bottom zoom/style controls
+      const topInset = isMob ? 116 : 74;
+      const bottomInset = isMob ? 72 : 56;
+      const leftInset = isMob ? 16 : 240;
+      const rightInset = 16;
+      const availW = Math.max(120, window.innerWidth - leftInset - rightInset - padding * 2);
+      const availH = Math.max(120, window.innerHeight - topInset - bottomInset - padding * 2);
+      zoom = Math.min(isMob ? 1.2 : 1.5, Math.max(0.18, Math.min(availW / contentW, availH / contentH)));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const viewCx = leftInset + (window.innerWidth - leftInset - rightInset) / 2;
+      const viewCy = topInset + (window.innerHeight - topInset - bottomInset) / 2;
+      pan.x = viewCx - cx * zoom;
+      pan.y = viewCy - cy * zoom;
+      const zl = document.getElementById('zoom-label');
+      if (zl) zl.textContent = `${Math.round(zoom * 100)}%`;
+      render();
+    }
+
     document.getElementById('zoom-in').onclick = () => updateZoom(zoom + 0.15);
     document.getElementById('zoom-out').onclick = () => updateZoom(zoom - 0.15);
-    document.getElementById('zoom-reset').onclick = () => { pan = { x: 0, y: 0 }; updateZoom(1); };
+    document.getElementById('zoom-reset').onclick = () => fitToScreen();
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -2716,7 +2755,7 @@
           history = [JSON.stringify(elements)];
           historyIdx = 0;
           setSingleSelection(null);
-          _origSavePages(); renderPages(); syncPropsPanel(); render();
+          _origSavePages(); renderPages(); syncPropsPanel(); fitToScreen();
         }
         pendingSnapshot = null;
         setSyncStatus(`Synced with ${githubConfig.owner}/${githubConfig.repo} (${pages.length} page(s))`, 'Saved');
@@ -3066,7 +3105,8 @@
           const next = pages.find((x) => x.id === currentPageId);
           elements = next.elements;
           history = [JSON.stringify(elements)]; historyIdx = 0; setSingleSelection(null);
-          renderPages(); syncPropsPanel(); render();
+          renderPages(); syncPropsPanel();
+          if (window.innerWidth <= 860) fitToScreen(); else render();
         };
       });
     }
@@ -3404,10 +3444,11 @@
       closeModal();
       setTool('select');
       saveHistory();
-      render();
+      if (window.innerWidth <= 860) fitToScreen(); else render();
     };
 
     resize();
+    if (window.innerWidth <= 860 && elements.length) fitToScreen();
   </script>
 </body>
 </html>
