@@ -4,8 +4,8 @@
   "description": "Excalidraw-style sketchy whiteboard with multi-page navigation, custom flowcharts, hierarchy charts, treemaps, dendrograms, tables, and data icons.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#6965db",
+  "background_color": "#4338ca",
+  "theme_color": "#121216",
   "orientation": "any",
   "icons": [
     {
