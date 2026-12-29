@@ -1,1984 +1,859 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Senior Analyst to Architect Accelerator</title>
-
-  <!-- PWA & Mobile Web App Meta -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="UpskillTracker">
-  <meta name="application-name" content="UpskillTracker">
-  <meta name="theme-color" content="#000000" id="meta-theme-color">
-
-  <link rel="manifest" href="manifest.json?v=20">
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=20">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20">
-
-  <!-- Tailwind via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            oled: '#000000',
-            cardDark: '#09090b',
-            subDark: '#121215',
-            borderDark: '#27272a',
-            borderLight: '#e4e4e7',
-          }
-        }
-      }
-    }
-  </script>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SketchBoard — Excalidraw Clone</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --sat: env(safe-area-inset-top, 0px);
-      --sab: env(safe-area-inset-bottom, 0px);
-      --sal: env(safe-area-inset-left, 0px);
-      --sar: env(safe-area-inset-right, 0px);
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --panel-border: #e5e7eb;
+      --text: #1b1b1f;
+      --muted: #6b7280;
+      --accent: #6965db;
+      --accent-soft: #ecebff;
+      --hover: #f3f4f6;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     }
+    body.dark {
+      --bg: #121212;
+      --panel: #1e1e24;
+      --panel-border: #2e2e38;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.18);
+      --hover: #2a2a34;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      padding-top: max(12px, var(--sat));
-      padding-bottom: max(80px, calc(var(--sab) + 68px));
-      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      user-select: none;
     }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 9999px; }
-    .dark ::-webkit-scrollbar-thumb { background: #27272a; }
-
-    button, input, select, textarea {
-      touch-action: manipulation;
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
     }
-    .badge-p1 { background: rgba(59, 130, 246, 0.12); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
-    .badge-p2 { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-p3 { background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-p4 { background: rgba(168, 85, 247, 0.12); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); }
-    .badge-custom { background: rgba(236, 72, 153, 0.12); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.3); }
-  
-  /* Apple iOS Look & Feel */
-  body, button, input, select, textarea {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", -system-ui, sans-serif !important;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  header {
-    backdrop-filter: blur(25px) saturate(180%);
-    -webkit-backdrop-filter: blur(25px) saturate(180%);
-    border-radius: 20px !important;
-  }
-  .rounded-2xl { border-radius: 20px !important; }
-  .rounded-xl { border-radius: 16px !important; }
-  button:active, a:active { transform: scale(0.98); transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    canvas.select-mode { cursor: default; }
+    canvas.pan-mode { cursor: grab; }
+    canvas.pan-mode:active { cursor: grabbing; }
 
-</style>
+    /* Top Toolbar */
+    .toolbar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+      z-index: 20;
+      max-width: 96vw;
+      overflow-x: auto;
+    }
+    .tool-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.12s, color 0.12s;
+      flex-shrink: 0;
+    }
+    .tool-btn:hover { background: var(--hover); }
+    .tool-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tool-btn .kbd {
+      position: absolute;
+      bottom: 2px;
+      right: 3px;
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: var(--panel-border);
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+
+    /* Left Properties Panel */
+    .props-panel {
+      position: fixed;
+      top: 74px;
+      left: 14px;
+      width: 210px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .prop-group label {
+      display: block;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .swatch.transparent {
+      background: repeating-conic-gradient(#ccc 0% 25%, transparent 0% 50%) 50% / 8px 8px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 4px;
+    }
+    .opt-btn {
+      flex: 1;
+      padding: 6px 4px;
+      border: 1px solid var(--panel-border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .opt-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Bottom-left Zoom & Undo/Redo */
+    .bottom-left {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+    .pill-group {
+      display: flex;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: var(--shadow);
+      gap: 2px;
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .pill-btn:hover { background: var(--hover); }
+    #zoom-label { font-size: 12px; min-width: 44px; text-align: center; color: var(--muted); }
+
+    /* Top-right Actions */
+    .top-right {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      gap: 6px;
+      z-index: 20;
+    }
+    .action-pill {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+    .action-pill:hover { background: var(--hover); }
+    .action-pill.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Inline text editor */
+    #text-editor {
+      position: fixed;
+      display: none;
+      background: transparent;
+      border: 1px dashed var(--accent);
+      outline: none;
+      color: var(--text);
+      font-family: "Comic Sans MS", "Segoe Print", cursive, sans-serif;
+      resize: none;
+      overflow: hidden;
+      z-index: 30;
+      padding: 2px 4px;
+      line-height: 1.25;
+    }
+
+    @media (max-width: 720px) {
+      .props-panel { display: none; }
+      .top-right { top: auto; bottom: 14px; right: 14px; }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-zinc-900 dark:bg-oled dark:text-zinc-100 transition-colors duration-200 antialiased min-h-screen font-sans selection:bg-blue-600 selection:text-white px-3 sm:px-6 max-w-7xl mx-auto">
+<body>
+  <!-- Top Toolbar -->
+  <div class="toolbar" id="toolbar">
+    <button class="tool-btn active" data-tool="select" title="Select (V / 1)">⬈<span class="kbd">1</span></button>
+    <button class="tool-btn" data-tool="rect" title="Rectangle (R / 2)">▭<span class="kbd">2</span></button>
+    <button class="tool-btn" data-tool="ellipse" title="Ellipse (O / 3)">◯<span class="kbd">3</span></button>
+    <button class="tool-btn" data-tool="diamond" title="Diamond (D / 4)">◇<span class="kbd">4</span></button>
+    <button class="tool-btn" data-tool="arrow" title="Arrow (A / 5)">➔<span class="kbd">5</span></button>
+    <button class="tool-btn" data-tool="line" title="Line (L / 6)">╱<span class="kbd">6</span></button>
+    <button class="tool-btn" data-tool="pen" title="Freehand (P / 7)">✎<span class="kbd">7</span></button>
+    <button class="tool-btn" data-tool="text" title="Text (T / 8)">T<span class="kbd">8</span></button>
+    <button class="tool-btn" data-tool="eraser" title="Eraser (E / 9)">⌫<span class="kbd">9</span></button>
+    <div class="sep"></div>
+    <button class="tool-btn" id="theme-btn" title="Toggle Dark/Light">🌙</button>
+  </div>
 
-  <!-- TOP HEADER -->
-  <header class="bg-white dark:bg-cardDark border border-zinc-200 dark:border-borderDark rounded-2xl p-4 sm:p-6 shadow-sm mb-4 relative overflow-hidden">
-    <div class="flex items-start justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <img src="icon.svg?v=20" alt="Upskill Tracker" class="w-11 h-11 sm:w-12 sm:h-12 object-contain flex-shrink-0">
-        <div>
-          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">22-Week Accelerator</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Senior → Lead / Architect</span>
-          </div>
-          <h1 class="text-lg sm:text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
-            Upskilling & Leadership Tracker
-          </h1>
-        </div>
-      </div>
+  <!-- Top Right Export -->
+  <div class="top-right">
+    <button class="action-pill primary" id="export-png">Export PNG</button>
+    <button class="action-pill" id="clear-btn">Clear</button>
+  </div>
 
-      <!-- Controls: Theme Toggle & Data Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-        <!-- Theme Toggle Button -->
-        <button onclick="toggleTheme()" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-subDark dark:hover:bg-zinc-800 border border-zinc-200 dark:border-borderDark text-zinc-700 dark:text-zinc-300 transition flex items-center gap-1.5 text-xs font-medium" title="Switch Theme">
-          <span id="themeIcon" class="w-4 h-4 flex items-center justify-center"></span>
-          <span class="hidden sm:inline" id="themeLabel">Dark</span>
-        </button>
-
-        <!-- Export Button -->
-        <button onclick="exportData()" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-subDark dark:hover:bg-zinc-800 border border-zinc-200 dark:border-borderDark text-zinc-700 dark:text-zinc-300 transition flex items-center gap-1.5 text-xs font-medium" title="Export Backup JSON">
-          <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span class="hidden md:inline">Export</span>
-        </button>
-
-        <!-- Import Button -->
-        <button onclick="document.getElementById('importFile').click()" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-subDark dark:hover:bg-zinc-800 border border-zinc-200 dark:border-borderDark text-zinc-700 dark:text-zinc-300 transition flex items-center gap-1.5 text-xs font-medium" title="Import Backup JSON">
-          <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l4 4m-4-4v12"/></svg>
-          <span class="hidden md:inline">Import</span>
-        </button>
-        <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
+  <!-- Left Properties Panel -->
+  <aside class="props-panel">
+    <div class="prop-group">
+      <label>Stroke</label>
+      <div class="swatches" id="stroke-swatches">
+        <div class="swatch active" data-color="#1e1e1e" style="background:#1e1e1e"></div>
+        <div class="swatch" data-color="#e03131" style="background:#e03131"></div>
+        <div class="swatch" data-color="#2f9e44" style="background:#2f9e44"></div>
+        <div class="swatch" data-color="#1971c2" style="background:#1971c2"></div>
+        <div class="swatch" data-color="#f08c00" style="background:#f08c00"></div>
+        <div class="swatch" data-color="#9c36b5" style="background:#9c36b5"></div>
       </div>
     </div>
-
-    <!-- OVERALL PROGRESS HUD -->
-    <div class="mt-4 pt-4 border-t border-zinc-200 dark:border-borderDark grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
-      <div class="bg-zinc-50 dark:bg-subDark p-2.5 sm:p-3 rounded-xl border border-zinc-200 dark:border-borderDark col-span-2 sm:col-span-1">
-        <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
-          <span>Sprint Progress</span>
-          <span id="overallPercentage" class="font-bold text-blue-600 dark:text-blue-400 text-xs">0%</span>
-        </div>
-        <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1.5 mt-1.5 overflow-hidden">
-          <div id="overallProgressBar" class="bg-blue-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <div class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1 flex justify-between items-center">
-          <span id="completedWeeksCount">0 of 22 modules</span>
-          <span id="streakDays" class="flex items-center gap-1">
-            <svg class="w-3 h-3 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.316.492-.633.991-1.036 1.488-.813 1.002-1.92 1.954-2.85 3.327-.96 1.417-1.487 3.033-1.487 4.637 0 4.142 3.358 7.5 7.5 7.5 4.142 0 7.5-3.358 7.5-7.5 0-2.316-1.045-4.47-2.613-5.952-.89-.84-1.92-1.503-2.91-2.274-.633-.493-1.25-.998-1.745-1.611a6.666 6.666 0 01-.087-.1z" clip-rule="evenodd"/></svg>
-            Active
-          </span>
-        </div>
-      </div>
-
-      <div class="bg-zinc-50 dark:bg-subDark p-2.5 sm:p-3 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <div class="text-[11px] text-blue-600 dark:text-blue-400 font-medium">P1: Consulting</div>
-        <div class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white mt-0.5" id="p1Stats">0 / 4 Wk</div>
-        <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1 mt-1.5">
-          <div id="p1ProgressBar" class="bg-blue-500 h-1 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="bg-zinc-50 dark:bg-subDark p-2.5 sm:p-3 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">P2: Data & BI</div>
-        <div class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white mt-0.5" id="p2Stats">0 / 6 Wk</div>
-        <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1 mt-1.5">
-          <div id="p2ProgressBar" class="bg-emerald-500 h-1 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="bg-zinc-50 dark:bg-subDark p-2.5 sm:p-3 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <div class="text-[11px] text-amber-600 dark:text-amber-400 font-medium">P3: Stats & Python</div>
-        <div class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white mt-0.5" id="p3Stats">0 / 6 Wk</div>
-        <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1 mt-1.5">
-          <div id="p3ProgressBar" class="bg-amber-500 h-1 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="bg-zinc-50 dark:bg-subDark p-2.5 sm:p-3 rounded-xl border border-zinc-200 dark:border-borderDark col-span-2 sm:col-span-1">
-        <div class="text-[11px] text-purple-600 dark:text-purple-400 font-medium">P4: Capstone</div>
-        <div class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white mt-0.5" id="p4Stats">0 / 6 Wk</div>
-        <div class="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-1 mt-1.5">
-          <div id="p4ProgressBar" class="bg-purple-500 h-1 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
+    <div class="prop-group">
+      <label>Fill</label>
+      <div class="swatches" id="fill-swatches">
+        <div class="swatch transparent active" data-color="transparent"></div>
+        <div class="swatch" data-color="#ffc9c9" style="background:#ffc9c9"></div>
+        <div class="swatch" data-color="#b2f2bb" style="background:#b2f2bb"></div>
+        <div class="swatch" data-color="#a5d8ff" style="background:#a5d8ff"></div>
+        <div class="swatch" data-color="#ffec99" style="background:#ffec99"></div>
+        <div class="swatch" data-color="#eebefa" style="background:#eebefa"></div>
       </div>
     </div>
-  </header>
-
-  <!-- DESKTOP TOP NAV TABS -->
-  <nav class="hidden sm:flex items-center gap-2 border-b border-zinc-200 dark:border-borderDark mb-5 text-sm overflow-x-auto pb-1">
-    <button onclick="switchTab('roadmap')" id="tabBtn-roadmap" class="px-4 py-2 font-semibold text-blue-600 dark:text-blue-400 border-b-2 border-blue-500 flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
-      Sprint Roadmap
-    </button>
-    <button onclick="switchTab('mindmap')" id="tabBtn-mindmap" class="px-4 py-2 font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-      Competency Matrix
-    </button>
-    <button onclick="switchTab('learning')" id="tabBtn-learning" class="px-4 py-2 font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-      Learning Hub & Concepts
-    </button>
-    <button onclick="switchTab('cheatsheet')" id="tabBtn-cheatsheet" class="px-4 py-2 font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-      Architect Cheat Sheet
-    </button>
-    <button onclick="switchTab('timer')" id="tabBtn-timer" class="px-4 py-2 font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      Focus Timer
-    </button>
-  </nav>
-
-  <!-- TAB 1: 22-WEEK SPRINT ROADMAP -->
-  <section id="view-roadmap" class="space-y-4">
-    <div class="bg-white dark:bg-cardDark p-3.5 sm:p-4 rounded-xl border border-zinc-200 dark:border-borderDark flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none text-xs">
-        <button onclick="setPhaseFilter('ALL')" id="filter-phase-ALL" class="px-2.5 py-1.5 rounded-lg font-semibold bg-blue-600 text-white flex-shrink-0">All</button>
-        <button onclick="setPhaseFilter(1)" id="filter-phase-1" class="px-2.5 py-1.5 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">P1: Consulting</button>
-        <button onclick="setPhaseFilter(2)" id="filter-phase-2" class="px-2.5 py-1.5 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">P2: Data & BI</button>
-        <button onclick="setPhaseFilter(3)" id="filter-phase-3" class="px-2.5 py-1.5 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">P3: Stats/Python</button>
-        <button onclick="setPhaseFilter(4)" id="filter-phase-4" class="px-2.5 py-1.5 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">P4: Capstone</button>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <select id="statusFilter" onchange="renderRoadmap()" class="bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none flex-1 md:flex-none">
-          <option value="ALL">All Status</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="TODO">To Do</option>
-        </select>
-
-        <input type="text" id="searchInput" oninput="renderRoadmap()" placeholder="Search topics, tools..." class="bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 focus:outline-none flex-1 sm:w-44">
-
-        <button onclick="openAddModuleModal()" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 flex-shrink-0" title="Add a custom module">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-          <span class="hidden sm:inline">Add Module</span>
-        </button>
+    <div class="prop-group">
+      <label>Stroke Width</label>
+      <div class="btn-row" id="width-btns">
+        <button class="opt-btn" data-w="2">Thin</button>
+        <button class="opt-btn active" data-w="3">Med</button>
+        <button class="opt-btn" data-w="6">Bold</button>
       </div>
     </div>
-
-    <!-- WEEKS CONTAINER -->
-    <div id="weeksContainer" class="space-y-3"></div>
-  </section>
-
-  <!-- TAB 2: COMPETENCY MATRIX & MIND MAP -->
-  <section id="view-mindmap" class="hidden space-y-4">
-    <div class="bg-white dark:bg-cardDark p-4 sm:p-5 rounded-2xl border border-zinc-200 dark:border-borderDark">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
-            Strategic Competency Mind Map
-          </h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            6 core pillars directly from your strategy map. Tap badges to cycle mastery: Novice → Competent → Practitioner → SME/Lead.
-          </p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5" id="competencyGrid"></div>
-    </div>
-  </section>
-
-  <!-- TAB 3: LEARNING HUB & CONCEPTS (REPLACED MECE) -->
-  <section id="view-learning" class="hidden space-y-4">
-    <div class="bg-white dark:bg-cardDark p-4 sm:p-6 rounded-2xl border border-zinc-200 dark:border-borderDark shadow-sm">
-      
-      <!-- Learning Hub Header -->
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
-            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-            Executive Micro-Learning Hub
-          </h2>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Jargon-free concepts with everyday analogies and senior tips for quick on-the-go mastery.
-          </p>
-        </div>
-
-        <!-- Category Filter Pills -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none w-full sm:w-auto text-xs">
-          <button onclick="setLearnFilter('ALL')" id="lfilter-ALL" class="px-2.5 py-1 rounded-lg font-semibold bg-blue-600 text-white flex-shrink-0">All</button>
-          <button onclick="setLearnFilter('stats')" id="lfilter-stats" class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">Statistics</button>
-          <button onclick="setLearnFilter('python')" id="lfilter-python" class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">Python</button>
-          <button onclick="setLearnFilter('consulting')" id="lfilter-consulting" class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">Consulting</button>
-          <button onclick="setLearnFilter('tips')" id="lfilter-tips" class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">Tips & Tricks</button>
-          <button onclick="setLearnFilter('saved')" id="lfilter-saved" class="px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0">Bookmarked</button>
-        </div>
-      </div>
-
-      <!-- Smart Search & Live Explanation Input -->
-      <div class="bg-zinc-50 dark:bg-subDark p-3 rounded-xl border border-zinc-200 dark:border-borderDark mb-4">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <div class="relative flex-1">
-            <svg class="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="text" id="learnSearchInput" oninput="handleLearnSearch()" placeholder="Search or look up any topic (e.g. P-value, Vectorization, Simpson's Paradox)..." class="w-full bg-white dark:bg-cardDark border border-zinc-200 dark:border-borderDark rounded-xl pl-9 pr-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-blue-500" onkeydown="if(event.key==='Enter') executeLiveConceptLookup()">
-          </div>
-          <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button onclick="executeLiveConceptLookup()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition flex items-center justify-center gap-1.5">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-              <span>Explain in Layman Terms</span>
-            </button>
-            <button onclick="openGoogleSearch()" class="px-3 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition flex items-center gap-1" title="Google Search">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-              <span class="hidden sm:inline">Google</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Live Lookup Summary Box (Populated when user searches a custom query) -->
-        <div id="liveLookupBox" class="hidden mt-3 pt-3 border-t border-zinc-200 dark:border-borderDark text-xs">
-          <!-- Injected dynamically -->
-        </div>
-      </div>
-
-      <!-- Concepts Grid Container -->
-      <div id="learningGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        <!-- Rendered by JS -->
+    <div class="prop-group">
+      <label>Style</label>
+      <div class="btn-row" id="style-btns">
+        <button class="opt-btn active" data-rough="1">Sketchy</button>
+        <button class="opt-btn" data-rough="0">Clean</button>
       </div>
     </div>
-  </section>
+  </aside>
 
-  <!-- TAB 4: CHEAT SHEET -->
-  <section id="view-cheatsheet" class="hidden space-y-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="bg-white dark:bg-cardDark p-4 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <h3 class="text-xs font-bold text-blue-600 dark:text-blue-400 mb-2 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7h16m-5 4h5m-5 4h5"/></svg>
-          Advanced SQL: Running Totals & Window Functions
-        </h3>
-        <pre class="bg-zinc-900 text-zinc-200 p-3 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed">
-WITH daily_sales AS (
-  SELECT order_date, SUM(revenue) AS daily_rev
-  FROM orders GROUP BY 1
-)
-SELECT 
-  order_date, daily_rev,
-  SUM(daily_rev) OVER (ORDER BY order_date ROWS UNBOUNDED PRECEDING) AS cumulative_rev,
-  AVG(daily_rev) OVER (ORDER BY order_date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW) AS mavg_7d,
-  LAG(daily_rev, 1) OVER (ORDER BY order_date) AS prev_day_rev
-FROM daily_sales;</pre>
-      </div>
-
-      <div class="bg-white dark:bg-cardDark p-4 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <h3 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-2 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-          Power BI DAX: YoY Growth & Cohort Retention
-        </h3>
-        <pre class="bg-zinc-900 text-zinc-200 p-3 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed">
-Sales_YoY_Growth = 
-VAR CurrentSales = [Total_Revenue]
-VAR PriorYearSales = 
-    CALCULATE([Total_Revenue], SAMEPERIODLASTYEAR('DimDate'[Date]))
-RETURN
-    DIVIDE(CurrentSales - PriorYearSales, PriorYearSales, 0)
-
-Retention_Rate = 
-DIVIDE(
-    CALCULATE(DISTINCTCOUNT(FactOrders[CustomerID]), FactOrders[Offset] = SELECTEDVALUE(DimCohort[Month])),
-    CALCULATE(DISTINCTCOUNT(FactOrders[CustomerID]), FactOrders[Offset] = 0)
-)</pre>
-      </div>
-
-      <div class="bg-white dark:bg-cardDark p-4 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <h3 class="text-xs font-bold text-amber-600 dark:text-amber-400 mb-2 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          Python SciPy & Statsmodels: Hypothesis Tests
-        </h3>
-        <pre class="bg-zinc-900 text-zinc-200 p-3 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed">
-from scipy import stats
-import statsmodels.api as sm
-
-# Welch's two-sample t-test
-t_stat, p_val = stats.ttest_ind(variant_rev, control_rev, equal_var=False)
-
-# OLS Regression
-X = sm.add_constant(df[['spend', 'discount', 'tenure']])
-model = sm.OLS(df['revenue'], X).fit()
-print(model.summary())</pre>
-      </div>
-
-      <div class="bg-white dark:bg-cardDark p-4 rounded-xl border border-zinc-200 dark:border-borderDark">
-        <h3 class="text-xs font-bold text-purple-600 dark:text-purple-400 mb-2 flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-          Executive Storytelling: Pyramid Principle Rules
-        </h3>
-        <div class="space-y-2 text-xs text-zinc-700 dark:text-zinc-300">
-          <div class="p-2 rounded bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark">
-            <strong>Rule 1: Answer First (BLUF):</strong> State recommendation in slide 1 before methodology.
-          </div>
-          <div class="p-2 rounded bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark">
-            <strong>Rule 2: Action Titles:</strong> Replace <em>"Churn by Segment"</em> with <em>"Mid-market Churn Rose 18% Due to Onboarding Friction"</em>.
-          </div>
-          <div class="p-2 rounded bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark">
-            <strong>Rule 3: Rule of Three:</strong> Group supporting arguments into 3 mutually exclusive buckets.
-          </div>
-        </div>
-      </div>
+  <!-- Bottom Left Controls -->
+  <div class="bottom-left">
+    <div class="pill-group">
+      <button class="pill-btn" id="zoom-out" title="Zoom Out">−</button>
+      <span id="zoom-label">100%</span>
+      <button class="pill-btn" id="zoom-in" title="Zoom In">+</button>
     </div>
-  </section>
-
-  <!-- TAB 5: POMODORO FOCUS TIMER -->
-  <section id="view-timer" class="hidden space-y-4">
-    <div class="max-w-md mx-auto bg-white dark:bg-cardDark p-6 sm:p-8 rounded-2xl border border-zinc-200 dark:border-borderDark text-center shadow-sm">
-      <h3 class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-1">Deep Work Sprint</h3>
-      <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-5">25-minute focused interval for deliberate practice</p>
-
-      <div class="relative w-44 h-44 mx-auto flex items-center justify-center">
-        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="44" stroke="currentColor" stroke-width="6" class="text-zinc-200 dark:text-zinc-800" fill="transparent" />
-          <circle id="timerCircle" cx="50" cy="50" r="44" stroke="currentColor" stroke-width="6" class="text-blue-500 transition-all duration-1000" fill="transparent" stroke-dasharray="276.46" stroke-dashoffset="0" stroke-linecap="round" />
-        </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center">
-          <span id="timerDisplay" class="text-3xl sm:text-4xl font-extrabold text-zinc-900 dark:text-white font-mono">25:00</span>
-          <span id="timerStatus" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Ready</span>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-center gap-2.5 mt-6">
-        <button id="timerToggleBtn" onclick="toggleTimer()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold text-xs text-white transition">
-          Start Focus Session
-        </button>
-        <button onclick="resetTimer()" class="px-3.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-subDark hover:bg-zinc-200 dark:hover:bg-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-borderDark transition">
-          Reset
-        </button>
-      </div>
-
-      <div class="mt-4 pt-4 border-t border-zinc-200 dark:border-borderDark text-xs text-zinc-500 dark:text-zinc-400">
-        Completed today: <span id="pomodoroCount" class="font-bold text-zinc-900 dark:text-white">0</span> sprints (~<span id="pomodoroHours" class="font-bold text-blue-500">0.0</span> hrs)
-      </div>
-    </div>
-  </section>
-
-  <!-- MODAL: WEEK DRILL-DOWN & EXTENSIBLE TASKS -->
-  <div id="weekModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center sm:p-4">
-    <div class="bg-white dark:bg-cardDark border-t sm:border border-zinc-200 dark:border-borderDark rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200">
-      
-      <div class="p-4 sm:p-5 border-b border-zinc-200 dark:border-borderDark flex items-start justify-between bg-zinc-50 dark:bg-subDark">
-        <div>
-          <div class="flex items-center gap-2">
-            <span id="modalWeekBadge" class="px-2 py-0.5 rounded text-xs font-semibold badge-p1">Week X</span>
-            <span id="modalPhaseBadge" class="text-xs text-zinc-500 dark:text-zinc-400">Phase X</span>
-          </div>
-          <h3 id="modalWeekTitle" class="text-base sm:text-lg font-bold text-zinc-900 dark:text-white mt-1">Topic Title</h3>
-          <p id="modalWeekTools" class="text-xs text-blue-600 dark:text-blue-400 mt-0.5">Tools: Power BI, Python</p>
-        </div>
-        <button onclick="closeWeekModal()" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-white p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm flex-1">
-        <div>
-          <h4 class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Objectives & Senior-to-Lead Shift</h4>
-          <p id="modalObjectives" class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed"></p>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <h4 class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Deliverable Tasks & Milestones</h4>
-            <span class="text-[10px] text-zinc-400" id="modalTasksCount">0/0</span>
-          </div>
-          
-          <div id="modalTasksList" class="space-y-1.5 bg-zinc-50 dark:bg-subDark p-2.5 rounded-xl border border-zinc-200 dark:border-borderDark text-xs"></div>
-
-          <div class="mt-2.5 flex items-center gap-1.5">
-            <input type="text" id="newCustomTaskInput" placeholder="Add custom deliverable / task..." class="flex-1 bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-blue-500" onkeydown="if(event.key==='Enter') addCustomTaskToCurrentWeek()">
-            <button onclick="addCustomTaskToCurrentWeek()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold transition flex-shrink-0">
-              Add Task
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Key Frameworks & Knowledge Notes</h4>
-          <div id="modalKeyConcepts" class="p-2.5 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/30 rounded-xl text-xs text-blue-800 dark:text-blue-300 space-y-1"></div>
-        </div>
-
-        <div>
-          <h4 class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">Personal Notes & Artifact Links</h4>
-          <textarea id="modalNotes" rows="3" oninput="saveCurrentWeekNotes()" placeholder="Paste GitHub links, case study summary notes, or interview talking points..." class="w-full bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl p-2.5 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-blue-500"></textarea>
-        </div>
-      </div>
-
-      <div class="p-3.5 sm:p-4 border-t border-zinc-200 dark:border-borderDark bg-zinc-50 dark:bg-subDark flex justify-between items-center">
-        <span class="text-[11px] text-zinc-500">Auto-saved in browser</span>
-        <button onclick="closeWeekModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition">
-          Done & Close
-        </button>
-      </div>
+    <div class="pill-group">
+      <button class="pill-btn" id="undo-btn" title="Undo (Ctrl+Z)">↶</button>
+      <button class="pill-btn" id="redo-btn" title="Redo (Ctrl+Y)">↷</button>
     </div>
   </div>
 
-  <!-- MODAL: ADD CUSTOM MODULE / WEEK -->
-  <div id="addModuleModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center sm:p-4">
-    <div class="bg-white dark:bg-cardDark border-t sm:border border-zinc-200 dark:border-borderDark rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 shadow-2xl overflow-hidden animate-in slide-in-from-bottom duration-200">
-      <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-borderDark mb-4">
-        <h3 class="text-base font-bold text-zinc-900 dark:text-white">Add Custom Sprint / Module</h3>
-        <button onclick="closeAddModuleModal()" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
+  <canvas id="canvas"></canvas>
+  <textarea id="text-editor" rows="1"></textarea>
 
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Module Title *</label>
-          <input type="text" id="newModTitle" placeholder="e.g. Generative AI Agents for Enterprise Analytics" class="w-full bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500">
-        </div>
-        <div>
-          <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Phase Allocation</label>
-          <select id="newModPhase" class="w-full bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500">
-            <option value="1">Phase 1 · Consulting Foundations</option>
-            <option value="2">Phase 2 · Data Foundations & BI</option>
-            <option value="3">Phase 3 · Statistics & Python</option>
-            <option value="4" selected>Phase 4 · Advanced Analytics & Capstone</option>
-          </select>
-        </div>
-        <div>
-          <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Tools Required</label>
-          <input type="text" id="newModTools" placeholder="e.g. LangChain / OpenAI API / FastAPI" class="w-full bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500">
-        </div>
-        <div>
-          <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Key Objectives</label>
-          <textarea id="newModObjectives" rows="2" placeholder="What core capability does this module deliver?" class="w-full bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500"></textarea>
-        </div>
-        <div>
-          <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Initial Deliverables (comma separated)</label>
-          <input type="text" id="newModTasks" placeholder="e.g. Build prototype agent, Write architecture memo" class="w-full bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-xl px-3 py-2 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-blue-500">
-        </div>
-      </div>
-
-      <div class="mt-5 flex items-center justify-end gap-2">
-        <button onclick="closeAddModuleModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-subDark">
-          Cancel
-        </button>
-        <button onclick="saveNewModule()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">
-          Create Module
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MOBILE STICKY BOTTOM NAVIGATION BAR (IPHONE 15 OPTIMIZED) -->
-  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-cardDark/95 backdrop-blur-md border-t border-zinc-200 dark:border-borderDark px-2 py-1 flex items-center justify-around shadow-lg" style="padding-bottom: max(6px, env(safe-area-inset-bottom));">
-    <button onclick="switchTab('roadmap')" id="mobTab-roadmap" class="flex flex-col items-center py-1.5 px-3 text-blue-600 dark:text-blue-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
-      <span class="text-[10px] font-bold">Roadmap</span>
-    </button>
-    <button onclick="switchTab('mindmap')" id="mobTab-mindmap" class="flex flex-col items-center py-1.5 px-3 text-zinc-500 dark:text-zinc-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-      <span class="text-[10px] font-medium">Skills</span>
-    </button>
-    <button onclick="switchTab('learning')" id="mobTab-learning" class="flex flex-col items-center py-1.5 px-3 text-zinc-500 dark:text-zinc-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-      <span class="text-[10px] font-medium">Learn</span>
-    </button>
-    <button onclick="switchTab('cheatsheet')" id="mobTab-cheatsheet" class="flex flex-col items-center py-1.5 px-3 text-zinc-500 dark:text-zinc-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-      <span class="text-[10px] font-medium">Cheats</span>
-    </button>
-    <button onclick="switchTab('timer')" id="mobTab-timer" class="flex flex-col items-center py-1.5 px-3 text-zinc-500 dark:text-zinc-400">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <span class="text-[10px] font-medium">Timer</span>
-    </button>
-  </nav>
-
-  <!-- JAVASCRIPT LOGIC -->
   <script>
-    // --- 22-WEEK ROADMAP BASE DATA ---
-    const BASE_ROADMAP_DATA = [
-      {
-        id: "w1", week: "Week 1", phase: 1,
-        phaseName: "PHASE 1 · Consulting Foundations",
-        title: "MECE Principle + Issue Trees", tools: "Word / PPT / Miro",
-        objectives: "Master structuring ambiguous business problems without overlap or gaps. Transition from reactive data puller to structured problem solver.",
-        badgeClass: "badge-p1",
-        concepts: [
-          "MECE Rule: Mutually Exclusive (no overlaps) and Collectively Exhaustive (covers all drivers).",
-          "Algebraic Trees (Revenue = Price × Volume) vs Qualitative Decision Trees.",
-          "80/20 Prioritization: Target the 20% of root causes driving 80% of business impact."
-        ],
-        tasks: [
-          { text: "Deconstruct a business profit drop problem into a 3-level MECE tree", done: false },
-          { text: "Create an issue tree visualization in Miro or PPT slide format", done: false },
-          { text: "Draft hypothesis questions for each branch of the tree", done: false }
-        ]
-      },
-      {
-        id: "w2", week: "Week 2", phase: 1,
-        phaseName: "PHASE 1 · Consulting Foundations",
-        title: "Pyramid Principle - Structured Communication", tools: "PowerPoint",
-        objectives: "Deliver top-down, answer-first executive messaging. Write action-oriented slide headers that C-suite executives can synthesize in seconds.",
-        badgeClass: "badge-p1",
-        concepts: [
-          "Minto Pyramid Principle: Lead with the recommendation, group arguments into 3 supporting buckets.",
-          "SCQA Framework: Situation -> Complication -> Question -> Answer.",
-          "Horizontal & Vertical Slide Flow: Slide headlines tell the complete story alone."
-        ],
-        tasks: [
-          { text: "Convert a 10-slide report into a 3-slide executive decision deck", done: false },
-          { text: "Draft an SCQA intro slide for a strategic initiative", done: false },
-          { text: "Conduct an elevator pitch test: Deliver core recommendation in 60 seconds", done: false }
-        ]
-      },
-      {
-        id: "w3", week: "Week 3", phase: 1,
-        phaseName: "PHASE 1 · Consulting Foundations",
-        title: "Hypothesis-Driven Problem Solving", tools: "Excel",
-        objectives: "Formulate proactive hypotheses before touching data. Build validation matrices to verify or discard assumptions rapidly.",
-        badgeClass: "badge-p1",
-        concepts: [
-          "Hypothesis Matrix: Hypothesis statement -> Required Data Source -> Metric -> Decision rule.",
-          "Avoid 'Boil the Ocean' paralysis: Only pull data required to prove or disprove hypotheses.",
-          "Sensitivity & Scenario modeling (Base case, Bull case, Bear case)."
-        ],
-        tasks: [
-          { text: "Build a hypothesis testing matrix in Excel with 4 distinct hypotheses", done: false },
-          { text: "Run sensitivity scenario modeling on unit economics using Excel Data Tables", done: false },
-          { text: "Document disproven hypotheses as valuable guardrails for stakeholders", done: false }
-        ]
-      },
-      {
-        id: "w4", week: "Week 4", phase: 1,
-        phaseName: "PHASE 1 · Consulting Foundations",
-        title: "Case Frameworks (Profitability, Market Entry) + Practice", tools: "Excel / PPT",
-        objectives: "Apply consulting frameworks to standard business scenarios: Profitability breakdown, Market Entry sizing, and M&A evaluation.",
-        badgeClass: "badge-p1",
-        concepts: [
-          "Profitability Framework: Revenue decomposition vs Cost decomposition (Fixed, Variable).",
-          "Market Sizing: Top-down TAM calculation vs Bottom-up unit capacity modeling.",
-          "Market Entry: Attractiveness, competitive landscape, capability fit, financial feasibility."
-        ],
-        tasks: [
-          { text: "Solve a full profitability business case from raw numbers to slide recommendation", done: false },
-          { text: "Complete a bottom-up market sizing exercise for a new SaaS product launch", done: false },
-          { text: "Conduct a mock case presentation with timer and Q&A defense", done: false }
-        ]
-      },
-      {
-        id: "w5_6", week: "Week 5-6", phase: 2,
-        phaseName: "PHASE 2 · Data Foundations & BI",
-        title: "Advanced SQL: Window Functions, CTEs, Optimization", tools: "Snowflake / BigQuery / SQL Server",
-        objectives: "Master enterprise analytics SQL: Multi-CTE pipelines, analytical window functions, query plans, partitioning, and execution cost optimization.",
-        badgeClass: "badge-p2",
-        concepts: [
-          "Window Functions: ROW_NUMBER(), DENSE_RANK(), NTILE(4), LAG/LEAD with custom frames.",
-          "Frame Clauses: ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW vs RANGE.",
-          "Execution Tuning: Reading query profiles, pruning partitions, avoiding Cartesian fans in JOINs."
-        ],
-        tasks: [
-          { text: "Write running total and 30-day moving average queries with sliding window frames", done: false },
-          { text: "Build a multi-level CTE to identify repeat buyer conversion velocity", done: false },
-          { text: "Inspect execution plan / explain plan and optimize a slow query by 50%+", done: false }
-        ]
-      },
-      {
-        id: "w7", week: "Week 7", phase: 2,
-        phaseName: "PHASE 2 · Data Foundations & BI",
-        title: "Advanced Excel: Power Query, SUMIFS, Dynamic Dashboards", tools: "Excel",
-        objectives: "Build automated, resilient financial & operational models in Excel using Power Query ETL and dynamic array formulas.",
-        badgeClass: "badge-p2",
-        concepts: [
-          "Power Query (M): Unpivoting, merging queries, handling changing schemas and automated folder ingestion.",
-          "Dynamic Arrays: FILTER(), UNIQUE(), SORT(), XLOOKUP() replacing brittle VLOOKUPs.",
-          "Executive UI in Excel: Number formatting, dynamic chart ranges, zero hardcoded magic numbers."
-        ],
-        tasks: [
-          { text: "Automate a multi-file monthly sales consolidation pipeline using Power Query", done: false },
-          { text: "Construct an executive KPI dashboard using dynamic array formulas and slicers", done: false },
-          { text: "Implement defensive spreadsheet design (input validation, error checking flags)", done: false }
-        ]
-      },
-      {
-        id: "w8_9", week: "Week 8-9", phase: 2,
-        phaseName: "PHASE 2 · Data Foundations & BI",
-        title: "BI Dashboarding: Data Modeling, DAX / Calculated Fields", tools: "Power BI or Tableau",
-        objectives: "Architect scalable BI semantic models using Star Schema principles and robust analytical calculations (DAX / LOD).",
-        badgeClass: "badge-p2",
-        concepts: [
-          "Dimensional Modeling: Star schema vs Snowflake schema. Single-direction 1-to-many relationships.",
-          "DAX Mastery: CALCULATE(), FILTER(), ALL(), KEEPFILTERS(), Time Intelligence (YTD, SAMEPERIODLASTYEAR).",
-          "Tableau alternative: FIXED, INCLUDE, EXCLUDE Level of Detail (LOD) expressions."
-        ],
-        tasks: [
-          { text: "Model a Fact table with 3 Dimensions (Date, Customer, Product) with no bi-directional filtering", done: false },
-          { text: "Write DAX measures for YoY Growth %, YTD Revenue, and 90-day Customer Rolling Spend", done: false },
-          { text: "Design an executive dashboard following UI hierarchy and high data-to-ink ratio", done: false }
-        ]
-      },
-      {
-        id: "w10", week: "Week 10", phase: 2,
-        phaseName: "PHASE 2 · Data Foundations & BI",
-        title: "Cohort Analysis (Retention, Behavior Trends)", tools: "SQL + Excel / Power BI",
-        objectives: "Quantify customer lifetime behavior, retention decay curves, and churn patterns segmented by acquisition periods.",
-        badgeClass: "badge-p2",
-        concepts: [
-          "Cohort Indexing: Calculating Month-0, Month-1, ... Month-N retention offsets.",
-          "Retention Heatmaps: Triangle retention matrices in Excel/Power BI.",
-          "LTV & Payback Period: Estimating Customer Acquisition Cost (CAC) recovery curves."
-        ],
-        tasks: [
-          { text: "Write the SQL cohort generation query using MIN(order_date) and DATEDIFF", done: false },
-          { text: "Build an interactive retention cohort heatmap in Power BI or Excel", done: false },
-          { text: "Analyze drop-off inflection points and draft 3 tactical retention recommendations", done: false }
-        ]
-      },
-      {
-        id: "w11", week: "Week 11", phase: 3,
-        phaseName: "PHASE 3 · Statistics & Python",
-        title: "Descriptive Stats & Probability Basics", tools: "Excel / Python",
-        objectives: "Establish rigorous statistical foundations: distributions, measures of dispersion, and probability rules.",
-        badgeClass: "badge-p3",
-        concepts: [
-          "Distributions: Normal, Log-normal, Binomial, Poisson, and heavy-tailed business metrics.",
-          "Dispersion & Outliers: Variance, Standard Deviation, IQR, Z-scores, Box plots.",
-          "Bayes Theorem: Prior probability, Likelihood, and Posterior update in business decisions."
-        ],
-        tasks: [
-          { text: "Calculate skewness, kurtosis, and outlier boundaries for transactional datasets", done: false },
-          { text: "Implement Bayes rule calculations for marketing conversion probability", done: false },
-          { text: "Plot and compare empirical distributions against theoretical normal curves", done: false }
-        ]
-      },
-      {
-        id: "w12", week: "Week 12", phase: 3,
-        phaseName: "PHASE 3 · Statistics & Python",
-        title: "Inferential Stats: Hypothesis Testing, p-values, CI", tools: "Python (SciPy)",
-        objectives: "Run statistical hypothesis tests with confidence intervals to separate real business signals from noise.",
-        badgeClass: "badge-p3",
-        concepts: [
-          "Central Limit Theorem: Why sample means approximate normality regardless of population distribution.",
-          "Test Selection: Two-sample t-test (Welch's t-test), Paired t-test, ANOVA, Chi-Square test of independence.",
-          "Decision Risks: Type I error (alpha / false positive) vs Type II error (beta / false negative)."
-        ],
-        tasks: [
-          { text: "Perform two-sample Welch's t-test on pricing test data using scipy.stats", done: false },
-          { text: "Calculate 95% confidence intervals for conversion rate differences", done: false },
-          { text: "Run a Chi-Square contingency table test on customer churn across subscription tiers", done: false }
-        ]
-      },
-      {
-        id: "w13", week: "Week 13", phase: 3,
-        phaseName: "PHASE 3 · Statistics & Python",
-        title: "A/B Testing: Design, Sample Size, Analysis", tools: "Python",
-        objectives: "End-to-end experimentation: Power calculations, Minimum Detectable Effect (MDE), sample sizing, and avoiding p-hacking.",
-        badgeClass: "badge-p3",
-        concepts: [
-          "Sample Size Determination: Statistical Power (1-beta = 0.80), Significance level (alpha = 0.05), and MDE.",
-          "Pitfalls: Peeking bias / early stopping, sample ratio mismatch (SRM), Simpson's Paradox.",
-          "Guardrail metrics vs Primary evaluation metrics in experimentation."
-        ],
-        tasks: [
-          { text: "Calculate required sample size for an A/B test with 2% baseline and 10% relative lift", done: false },
-          { text: "Build a Chi-Square test script to detect Sample Ratio Mismatch (SRM)", done: false },
-          { text: "Draft an A/B test launch and decision brief for executive approval", done: false }
-        ]
-      },
-      {
-        id: "w14", week: "Week 14", phase: 3,
-        phaseName: "PHASE 3 · Statistics & Python",
-        title: "RFM & Customer Segmentation", tools: "Python (Pandas)",
-        objectives: "Segment customer base using Recency, Frequency, and Monetary scoring to drive personalized business campaigns.",
-        badgeClass: "badge-p3",
-        concepts: [
-          "RFM Scoring: Quintile binning (pd.qcut) for R, F, M metrics.",
-          "Customer Tier Mapping: Champions, Loyalists, Potential Loyalists, At-Risk, Hibernating, Lost.",
-          "Actionable Strategies: Re-engagement cadences and VIP retention incentives."
-        ],
-        tasks: [
-          { text: "Compute RFM raw metrics from transaction logs using Pandas groupby", done: false },
-          { text: "Assign quintile scores 1-5 and segment into 8 defined customer personas", done: false },
-          { text: "Create visualization showing revenue contribution per RFM tier", done: false }
-        ]
-      },
-      {
-        id: "w15_16", week: "Week 15-16", phase: 3,
-        phaseName: "PHASE 3 · Statistics & Python",
-        title: "Python for Data Analysis: Pandas, NumPy, Visuals", tools: "Python / Jupyter",
-        objectives: "Write production-grade exploratory and data manipulation scripts with Pandas, NumPy, Matplotlib, and Seaborn.",
-        badgeClass: "badge-p3",
-        concepts: [
-          "Pandas Deep Dive: MultiIndex, melt(), pivot_table(), vectorized string/datetime methods.",
-          "NumPy: Broadcasting, masking, vectorized conditional logic (np.select, np.where).",
-          "Visual Storytelling: Publication-grade styling, custom color palettes, direct data labelling."
-        ],
-        tasks: [
-          { text: "Complete an end-to-end Exploratory Data Analysis (EDA) notebook on 100k+ rows", done: false },
-          { text: "Create high-impact chart visuals with Seaborn & Matplotlib annotated for executives", done: false },
-          { text: "Package modular cleaning functions into reusable Python scripts", done: false }
-        ]
-      },
-      {
-        id: "w17_18", week: "Week 17-18", phase: 4,
-        phaseName: "PHASE 4 · Advanced Analytics & Capstone",
-        title: "Regression & Forecasting (Linear, Time Series)", tools: "Python (statsmodels)",
-        objectives: "Build statistical forecasting and regression models. Diagnose multicollinearity, autocorrelation, and seasonality.",
-        badgeClass: "badge-p4",
-        concepts: [
-          "OLS Diagnostics: R-squared, Adjusted R-squared, p-values, Residual normality, VIF & multicollinearity.",
-          "Time Series Decomposition: Trend, Seasonality, Residual components.",
-          "Forecasting Models: Exponential Smoothing (Holt-Winters), ARIMA/SARIMA concepts."
-        ],
-        tasks: [
-          { text: "Fit an OLS multiple regression and interpret coefficient elasticity for business levers", done: false },
-          { text: "Decompose a 3-year revenue time series into seasonal and trend components", done: false },
-          { text: "Build a 12-month forward forecast with 95% confidence intervals", done: false }
-        ]
-      },
-      {
-        id: "w19", week: "Week 19", phase: 4,
-        phaseName: "PHASE 4 · Advanced Analytics & Capstone",
-        title: "Intro to ML Basics: Classification / Clustering", tools: "Python (scikit-learn)",
-        objectives: "Understand practical machine learning techniques for business prediction: Customer churn prediction and K-Means clustering.",
-        badgeClass: "badge-p4",
-        concepts: [
-          "Supervised Classification: Logistic Regression, Decision Trees / Random Forests, Train/Test split.",
-          "Model Evaluation: Confusion Matrix, Precision, Recall, F1-score, ROC-AUC (business trade-offs).",
-          "Unsupervised Clustering: K-Means, Elbow method, Silhouette score for customer persona discovery."
-        ],
-        tasks: [
-          { text: "Train a customer churn prediction classifier in scikit-learn", done: false },
-          { text: "Generate Feature Importance chart to show which factors drive churn the most", done: false },
-          { text: "Tune classification threshold based on cost of false positive vs false negative", done: false }
-        ]
-      },
-      {
-        id: "w20", week: "Week 20", phase: 4,
-        phaseName: "PHASE 4 · Advanced Analytics & Capstone",
-        title: "Data Storytelling & Executive Communication", tools: "PPT + Tableau / Power BI",
-        objectives: "Synthesize complex models into clean, narrative-driven board recommendations. Bridge the technical-to-executive gap.",
-        badgeClass: "badge-p4",
-        concepts: [
-          "Lead/Architect Mindset: Translating p-values and model accuracy into dollar revenue and risk reduction.",
-          "The 'So What?' Test: Every chart must state the business implication and recommended action.",
-          "Handling executive challenge: Defending assumptions, data lineage, and model boundaries under fire."
-        ],
-        tasks: [
-          { text: "Create an executive 1-page dashboard with clear hierarchy and callout commentary", done: false },
-          { text: "Draft a 5-slide C-suite presentation translating regression output into strategic initiatives", done: false },
-          { text: "Record or deliver a 5-minute verbal walkthrough of recommendations", done: false }
-        ]
-      },
-      {
-        id: "w21", week: "Week 21", phase: 4,
-        phaseName: "PHASE 4 · Advanced Analytics & Capstone",
-        title: "Capstone: End-to-End Case (Problem to Recommendation)", tools: "SQL + Python + PPT",
-        objectives: "Execute a full-scale architect-grade capstone: From ambiguous client problem to SQL data ingestion, statistical modeling, and board deck.",
-        badgeClass: "badge-p4",
-        concepts: [
-          "Full Lifecycle Integration: MECE issue tree -> Data extraction -> Analytics/ML -> Executive recommendations.",
-          "Code Quality & Governance: Clean Git commit history, well-documented queries, reproduceable notebooks.",
-          "Measurable ROI: Quantifying projected bottom-line or top-line impact of recommendations."
-        ],
-        tasks: [
-          { text: "Draft project charter & MECE hypothesis tree for the capstone scenario", done: false },
-          { text: "Execute SQL queries & Python modeling notebooks with complete comments", done: false },
-          { text: "Produce final executive slide deck (Pyramid Principle compliant)", done: false }
-        ]
-      },
-      {
-        id: "w22", week: "Week 22", phase: 4,
-        phaseName: "PHASE 4 · Advanced Analytics & Capstone",
-        title: "Portfolio Build & Interview Prep", tools: "PPT / GitHub / LinkedIn",
-        objectives: "Package your capstone and weekly deliverables into a portfolio. Prepare for Lead, SME, and Associate Architect behavioral and case interviews.",
-        badgeClass: "badge-p4",
-        concepts: [
-          "Architect Portfolio: Highlighting system thinking, business acumen, and technical depth.",
-          "STAR Technique: Situation, Task, Action, Result structured interview responses.",
-          "Leadership Positioning: Demonstrating mentorship, technical governance, and cross-functional alignment."
-        ],
-        tasks: [
-          { text: "Publish GitHub repository with clean README, architecture diagrams, and notebook samples", done: false },
-          { text: "Update LinkedIn / CV with Lead / SME strategic achievements and capstone metrics", done: false },
-          { text: "Practice 5 Lead-level case interview questions (e.g. data platform architecture & strategy)", done: false }
-        ]
-      }
-    ];
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const textEditor = document.getElementById('text-editor');
 
-    // --- CURATED LAYMAN LEARNING LIBRARY ---
-    const BASE_LEARNING_TOPICS = [
-      // STATISTICS
-      {
-        id: "p_value",
-        title: "P-Value & Significance",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "The 'surprise factor'. It tells you: if there was zero real difference and everything happened purely by random fluke, how likely would it be to see numbers this extreme?",
-        analogy: "Imagine flipping a coin 10 times and getting 10 heads in a row. A tiny p-value (<0.05) is the referee blowing the whistle saying: 'This is too weird to be random luck—the coin is loaded!'",
-        tip: "A p-value doesn't prove an effect is huge in business—only that it's probably not noise. Always check the dollar lift alongside the p-value."
-      },
-      {
-        id: "clt",
-        title: "Central Limit Theorem (CLT)",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "No matter how weird, skewed, or wild your raw individual data points look, the averages of random samples from that data will almost always form a clean, predictable bell curve.",
-        analogy: "Individual candy bars in a factory might weigh 45g or 55g in random messy batches. But if you weigh crates of 100 bars at a time, the crate averages will form a neat normal distribution every single time.",
-        tip: "CLT is the secret engine why we can calculate confidence intervals on messy, highly skewed business data once your sample size n > 30."
-      },
-      {
-        id: "type1_type2",
-        title: "Type I vs Type II Errors",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "False Alarm vs Missed Reality. Type I (Alpha) is claiming a change worked when it didn't. Type II (Beta) is missing a real breakthrough because your test wasn't sensitive enough.",
-        analogy: "Type I Error is a smoke detector beeping loudly when you just burnt toast (false positive). Type II Error is a real fire starting in the kitchen and the detector stays dead silent (false negative).",
-        tip: "In fraud detection, you tolerate higher Type I (flagging innocent charges) to prevent catastrophic Type II (missing a $50k hacker breach)."
-      },
-      {
-        id: "ab_testing",
-        title: "A/B Testing & MDE",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "Showing Version A to half your users and Version B to the other half to see which performs better. MDE (Minimum Detectable Effect) is the smallest lift you can reliably detect without running the test forever.",
-        analogy: "Testing if a new green checkout button beats the old blue one. If you want to detect a tiny 0.1% lift, you need millions of shoppers; if you expect a 10% jump, a few thousand visits are plenty.",
-        tip: "Never 'peek and stop' early when results look good. Early stopping inflates your false positive rate up to 30%."
-      },
-      {
-        id: "confidence_interval",
-        title: "Confidence Intervals (95% CI)",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "Giving a realistic range of possibilities instead of a single fake-precise guess.",
-        analogy: "Saying 'The flight will arrive between 5:10 PM and 5:25 PM' is honest and useful. Claiming 'It will land at exactly 5:17 PM and 42 seconds' is statistically irresponsible.",
-        tip: "When presenting to VP stakeholders, quote the lower bound: 'At 95% confidence, this feature brings at least $1.2M incremental revenue.'"
-      },
-      {
-        id: "simpsons_paradox",
-        title: "Simpson's Paradox",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "A confusing phenomenon where a clear trend appears in individual subgroups, but completely flips upside down when the groups are combined together.",
-        analogy: "Hospital A has a higher overall patient death rate than Hospital B. But Hospital A is a specialized trauma center treating gunshot wounds, while Hospital B does routine checkups. When broken down by illness severity, Hospital A actually saves more lives in every category!",
-        tip: "Always drill down into customer tiers (Enterprise vs SMB, Mobile vs Desktop) before declaring a company-wide winner."
-      },
-      {
-        id: "correlation_causation",
-        title: "Correlation vs Causation",
-        category: "stats",
-        categoryName: "Statistics",
-        badgeClass: "badge-p3",
-        layman: "Just because two numbers rise and fall at the same time does not mean one caused the other. They often share a hidden third driver.",
-        analogy: "Ice cream sales and drowning rates both spike every July. Ice cream doesn't drown swimmers—summer heat causes both ice cream cravings and swimming.",
-        tip: "Stakeholders love to confuse loyalty with causation: 'Users who use Dark Mode stay 2x longer!' Usually, loyal power users just explore settings more."
-      },
+    const STORAGE_KEY = 'sketchboard_elements_v1';
+    let elements = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let history = [JSON.stringify(elements)];
+    let historyIdx = 0;
 
-      // PYTHON
-      {
-        id: "py_vectorization",
-        title: "Vectorization vs For-Loops",
-        category: "python",
-        categoryName: "Python",
-        badgeClass: "badge-p2",
-        layman: "Doing math on an entire column in one lightning-fast C-speed operation instead of inspecting rows one-by-one with a slow Python 'for' loop.",
-        analogy: "Instead of hand-painting 10,000 toy cars one at a time with a brush, you run them all through an automated industrial spray paint booth simultaneously.",
-        tip: "Replace `for index, row in df.iterrows()` with `df['total'] = df['qty'] * df['price']`. It runs 100x to 500x faster."
-      },
-      {
-        id: "py_groupby_transform",
-        title: "GroupBy vs Transform in Pandas",
-        category: "python",
-        categoryName: "Python",
-        badgeClass: "badge-p2",
-        layman: "GroupBy collapses rows into summary totals. Transform calculates the group total but keeps the original table height so you can compare each individual row to its group average.",
-        analogy: "GroupBy gives you the average salary of each department (5 rows). Transform writes that department average next to each employee's name (10,000 rows), making it easy to calculate if someone is underpaid.",
-        tip: "`df['dept_avg'] = df.groupby('dept')['salary'].transform('mean')` followed by `df['ratio'] = df['salary'] / df['dept_avg']` is standard architect code."
-      },
-      {
-        id: "py_loc_iloc",
-        title: "loc vs iloc in Pandas",
-        category: "python",
-        categoryName: "Python",
-        badgeClass: "badge-p2",
-        layman: "Searching by label/name (.loc) vs searching by numerical position (.iloc).",
-        analogy: "Sending a letter to 'Jane Doe, Apartment 4B' (.loc: human readable name) vs telling the delivery driver 'Stop at the 4th door on the left' (.iloc: counting slot numbers).",
-        tip: "Use `.loc[condition, 'column']` to update values safely and eliminate the notorious `SettingWithCopyWarning`."
-      },
-      {
-        id: "py_memory_cat",
-        title: "Category Dtypes for Memory Saving",
-        category: "python",
-        categoryName: "Python",
-        badgeClass: "badge-p2",
-        layman: "Replacing repeated strings (like 'California', 'Texas') with tiny internal numbers under the hood, shrinking RAM usage by 70-90%.",
-        analogy: "Assigning football players a 2-digit jersey number instead of stitching their full legal name and bio on every single playbook page.",
-        tip: "Convert low-cardinality columns to categories: `df['country'] = df['country'].astype('category')`. Huge for large DataFrames."
-      },
-      {
-        id: "py_lambda",
-        title: "Lambda Functions",
-        category: "python",
-        categoryName: "Python",
-        badgeClass: "badge-p2",
-        layman: "A quick throwaway mini-function defined in one line without giving it a formal name.",
-        analogy: "Writing a phone number on a sticky note to dial once and toss into the trash, rather than adding it to your permanent leather contacts book.",
-        tip: "Use lambdas sparingly for simple transforms: `df['clean_url'] = df['raw_url'].apply(lambda x: x.split('?')[0])`."
-      },
+    let tool = 'select';
+    let strokeColor = '#1e1e1e';
+    let fillColor = 'transparent';
+    let strokeWidth = 3;
+    let roughMode = true;
 
-      // CONSULTING & STRATEGY
-      {
-        id: "mece_principle",
-        title: "The MECE Principle",
-        category: "consulting",
-        categoryName: "Consulting",
-        badgeClass: "badge-p1",
-        layman: "Mutually Exclusive, Collectively Exhaustive. No overlaps, and no gaps. Every piece of the puzzle fits into one bucket, and together they cover 100% of the picture.",
-        analogy: "Sorting laundry into Whites, Darks, and Colors. Every shirt belongs in exactly one pile (no confusion), and no shirt is left on the floor.",
-        tip: "Whenever an executive asks 'Why did sales drop?', break it into: Price vs Volume vs Mix. Never mix categories like 'Marketing issue' with 'Price drop'."
-      },
-      {
-        id: "pyramid_bluf",
-        title: "The Pyramid Principle (BLUF)",
-        category: "consulting",
-        categoryName: "Consulting",
-        badgeClass: "badge-p1",
-        layman: "Bottom Line Up Front. Give the final recommendation in the very first 10 seconds, then support it with 3 clear logical pillars.",
-        analogy: "A newspaper front page puts the bold headline 'President Signs Climate Bill' at the top, not buried in paragraph 14 after describing the pen used.",
-        tip: "Executives are time-starved. Start meetings with: 'We recommend exiting the APAC retail line to save $4.2M in annual loss. Here are the 3 reasons why.'"
-      },
-      {
-        id: "pareto_8020",
-        title: "The 80/20 Rule (Pareto Principle)",
-        category: "consulting",
-        categoryName: "Consulting",
-        badgeClass: "badge-p1",
-        layman: "Roughly 80% of consequences come from 20% of causes. Most effort is wasted on minor trivia.",
-        analogy: "In most retail businesses, 20% of your product catalog generates 80% of total revenue. 20% of customers generate 80% of support tickets.",
-        tip: "When handed an enormous dataset with 500 columns, identify the top 5 drivers first before boiling the ocean."
-      },
-      {
-        id: "scqa_story",
-        title: "SCQA Storytelling Framework",
-        category: "consulting",
-        categoryName: "Consulting",
-        badgeClass: "badge-p1",
-        layman: "Situation -> Complication -> Question -> Answer. The universal storytelling structure that makes business proposals impossible to misunderstand.",
-        analogy: "Situation: You own a busy bakery. Complication: Flour prices doubled overnight. Question: How do we stay profitable without angering regulars? Answer: Introduce premium artisan bundles.",
-        tip: "Use SCQA for slide 1 of every board deck. It brings every stakeholder onto the exact same mental page in 30 seconds."
-      },
-      {
-        id: "five_whys",
-        title: "The 5 Whys (Root Cause Analysis)",
-        category: "consulting",
-        categoryName: "Consulting",
-        badgeClass: "badge-p1",
-        layman: "Keep asking 'Why?' five times in a row to drill past surface symptoms down to the broken systemic root cause.",
-        analogy: "The car won't start. Why? Dead battery. Why? Alternator didn't charge it. Why? Alternator belt snapped. Why? It was never replaced during routine service. Why? We don't have a vehicle maintenance schedule. (Real fix: create a maintenance calendar, not just buy a battery).",
-        tip: "Stop patching bugs in dashboards. Ask why the upstream pipeline emitted corrupt nulls in the first place."
-      },
+    let pan = { x: 0, y: 0 };
+    let zoom = 1;
+    let isPanning = false;
+    let spacePressed = false;
+    let isDrawing = false;
+    let currentEl = null;
+    let selectedId = null;
+    let dragOffset = { x: 0, y: 0 };
+    let panStart = { x: 0, y: 0 };
 
-      // TIPS & TRICKS
-      {
-        id: "tip_so_what",
-        title: "The 'So What?' Test",
-        category: "tips",
-        categoryName: "Tips & Tricks",
-        badgeClass: "badge-custom",
-        layman: "Never present a chart that merely states what happened. Every chart header must explain what it means for business dollars and what decision to make.",
-        analogy: "Instead of titling a chart 'Monthly Active Users Q3', title it: 'Active Users Dropped 14% Due to Checkout Bug; Fix Deployed to Recover $220k/mo.'",
-        tip: "If a chart doesn't prompt an action or decision, delete it from the presentation."
-      },
-      {
-        id: "tip_nullif_sql",
-        title: "Defensive SQL: NULLIF Division",
-        category: "tips",
-        categoryName: "Tips & Tricks",
-        badgeClass: "badge-custom",
-        layman: "Never divide by zero and break production queries. Wrap denominators in `NULLIF`.",
-        analogy: "Putting a circuit breaker on a power outlet so an unexpected power surge trips a switch instead of burning down the house.",
-        tip: "Always write: `DIVIDE = numerator / NULLIF(denominator, 0)`. SQL cleanly outputs NULL instead of throwing a fatal error."
-      },
-      {
-        id: "tip_fermi_estimate",
-        title: "Back-of-the-Napkin Sanity Check",
-        category: "tips",
-        categoryName: "Tips & Tricks",
-        badgeClass: "badge-custom",
-        layman: "Using fast mental math approximations to check if your complex machine learning model or SQL query makes common sense before hitting send.",
-        analogy: "If a contractor says remodeling your 50 sq ft bathroom will take 4,000 gallons of paint, you don't need a calculator to know someone messed up the units.",
-        tip: "If your model says revenue will jump 800% next quarter in a mature industry, sanity-check your join conditions for duplicate row fans."
-      }
-    ];
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+    window.addEventListener('resize', resize);
 
-    // --- STRATEGIC MIND MAP PILLARS (WITH CLEAN SVG ICONS) ---
-    const MINDMAP_DOMAINS = [
-      {
-        id: "tech_tools", title: "Technical Tool Mastery",
-        iconSvg: `<svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>`,
-        skills: [
-          { name: "Advanced Excel (Power Query, Dynamic Arrays, Financial Models)", level: "Intermediate" },
-          { name: "Power BI / Tableau (Star Schema, DAX Time Intelligence, LOD)", level: "Intermediate" },
-          { name: "Python for Analytics (Pandas, NumPy, SciPy, Matplotlib)", level: "Practitioner" },
-          { name: "Data Preparation & Wrangling (Schema validation, ETL pipelines)", level: "Competent" }
-        ]
-      },
-      {
-        id: "git_devops", title: "Git and DevOps",
-        iconSvg: `<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>`,
-        skills: [
-          { name: "GitHub / GitLab repository governance & branching strategy", level: "Competent" },
-          { name: "Git for Data Analysis (Reproducible notebooks, dvc, commit hygiene)", level: "Competent" },
-          { name: "Version Control in Azure DevOps & VS Code environments", level: "Practitioner" },
-          { name: "CI/CD Implementation (Automated linting, SQL checks, deployment)", level: "Novice" }
-        ]
-      },
-      {
-        id: "analytics_stats", title: "Analytics and Statistics",
-        iconSvg: `<svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>`,
-        skills: [
-          { name: "Descriptive & Inferential Statistics (Distributions, CLT, CI)", level: "Competent" },
-          { name: "Hypothesis Testing & A/B Experimentation Design", level: "Competent" },
-          { name: "Predictive Modeling & Regression (OLS, Time Series)", level: "Practitioner" },
-          { name: "Cohort Analysis & Customer Lifetime Value (LTV/CAC)", level: "Competent" }
-        ]
-      },
-      {
-        id: "frameworks_methodology", title: "Frameworks and Methodology",
-        iconSvg: `<svg class="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>`,
-        skills: [
-          { name: "Consulting Frameworks (MECE, Issue Trees, Pyramid Principle)", level: "Competent" },
-          { name: "Agile Project Delivery (Kanban vs Scrum, Sprints, Backlogs)", level: "Competent" },
-          { name: "SOP Development & Enterprise Data Governance Standards", level: "Practitioner" },
-          { name: "Testing, Data Quality Assertion, & Test Cases", level: "Practitioner" }
-        ]
-      },
-      {
-        id: "ai_automation", title: "AI and Automation",
-        iconSvg: `<svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`,
-        skills: [
-          { name: "AI Integration in Daily Data Workflows & LLM Prompts", level: "Practitioner" },
-          { name: "Daily Task Planning & Autonomous AI Agents", level: "Novice" },
-          { name: "n8n & Workflow Automation", level: "Novice" },
-          { name: "Azure Data Factory & Microsoft Fabric (Data lakehouse)", level: "Novice" }
-        ]
-      },
-      {
-        id: "personal_strategic", title: "Personal, Financial & Strategic",
-        iconSvg: `<svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>`,
-        skills: [
-          { name: "Executive Storytelling & C-Suite Board Presentations", level: "Competent" },
-          { name: "Career Milestone & Promotion Roadmapping (Lead / SME / Architect)", level: "Practitioner" },
-          { name: "Financial Planning & Personal Asset Allocation", level: "Practitioner" },
-          { name: "Mentorship & Junior Analyst Upskilling Leadership", level: "Competent" }
-        ]
-      }
-    ];
-
-    // --- APPLICATION PERSISTED STATE ---
-    const STORAGE_KEY = "strategic_upskill_tracker_state_v4";
-
-    let appState = {
-      theme: 'dark',
-      customModules: [],
-      weeks: {},
-      competencies: {},
-      bookmarkedTopics: {}, // { [topicId]: true }
-      customTopics: [], // user-saved or search-saved topics
-      currentLearnFilter: 'ALL',
-      pomodoro: { count: 0, secondsWorked: 0 },
-      currentPhaseFilter: 'ALL',
-      activeModalWeekId: null
-    };
-
-    function getAllModules() {
-      return [...BASE_ROADMAP_DATA, ...(appState.customModules || [])];
+    function saveHistory() {
+      history = history.slice(0, historyIdx + 1);
+      history.push(JSON.stringify(elements));
+      historyIdx = history.length - 1;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(elements));
     }
 
-    function getAllLearningTopics() {
-      return [...BASE_LEARNING_TOPICS, ...(appState.customTopics || [])];
-    }
-
-    function initAppState() {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("strategic_upskill_tracker_state_v3");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          appState = { ...appState, ...parsed };
-        } catch (e) {
-          console.error("Could not parse saved state", e);
-        }
-      }
-
-      BASE_ROADMAP_DATA.forEach(w => {
-        if (!appState.weeks[w.id]) {
-          appState.weeks[w.id] = {
-            status: "TODO",
-            baseTasksDone: new Array(w.tasks.length).fill(false),
-            customTasks: [],
-            notes: ""
-          };
-        } else {
-          if (!appState.weeks[w.id].customTasks) appState.weeks[w.id].customTasks = [];
-          if (!appState.weeks[w.id].baseTasksDone) appState.weeks[w.id].baseTasksDone = new Array(w.tasks.length).fill(false);
-        }
-      });
-
-      applyTheme(appState.theme || 'dark');
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      updateHUD();
-    }
-
-    // --- THEME SWITCHER (TRUE OLED DARK VS CRISP LIGHT) ---
-    function toggleTheme() {
-      const newTheme = (appState.theme === 'dark') ? 'light' : 'dark';
-      appState.theme = newTheme;
-      applyTheme(newTheme);
-      saveState();
-    }
-
-    function applyTheme(theme) {
-      const html = document.documentElement;
-      const themeIcon = document.getElementById("themeIcon");
-      const themeLabel = document.getElementById("themeLabel");
-      const metaTheme = document.getElementById("meta-theme-color");
-
-      if (theme === 'dark') {
-        html.classList.add('dark');
-        if (themeIcon) {
-          themeIcon.innerHTML = `<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`;
-        }
-        if (themeLabel) themeLabel.innerText = "Light";
-        if (metaTheme) metaTheme.setAttribute("content", "#000000");
-      } else {
-        html.classList.remove('dark');
-        if (themeIcon) {
-          themeIcon.innerHTML = `<svg class="w-4 h-4 text-zinc-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>`;
-        }
-        if (themeLabel) themeLabel.innerText = "Dark";
-        if (metaTheme) metaTheme.setAttribute("content", "#f8fafc");
+    function undo() {
+      if (historyIdx > 0) {
+        historyIdx--;
+        elements = JSON.parse(history[historyIdx]);
+        selectedId = null;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(elements));
+        render();
       }
     }
 
-    // --- ROADMAP RENDERING ---
-    function renderRoadmap() {
-      const container = document.getElementById("weeksContainer");
-      if (!container) return;
-
-      const statusFilter = document.getElementById("statusFilter").value;
-      const searchQuery = (document.getElementById("searchInput").value || "").toLowerCase();
-      const allModules = getAllModules();
-
-      container.innerHTML = "";
-
-      allModules.forEach((w) => {
-        if (appState.currentPhaseFilter !== 'ALL' && w.phase !== Number(appState.currentPhaseFilter)) {
-          return;
-        }
-
-        const weekState = appState.weeks[w.id] || { status: 'TODO', baseTasksDone: [], customTasks: [], notes: '' };
-
-        if (statusFilter !== 'ALL' && weekState.status !== statusFilter) {
-          return;
-        }
-
-        const searchTarget = (w.title + " " + w.tools + " " + (w.objectives || "") + " " + w.week).toLowerCase();
-        if (searchQuery && !searchTarget.includes(searchQuery)) {
-          return;
-        }
-
-        const baseDone = (weekState.baseTasksDone || []).filter(Boolean).length;
-        const customDone = (weekState.customTasks || []).filter(t => t.done).length;
-        const totalCompleted = baseDone + customDone;
-        const totalTasks = (w.tasks?.length || 0) + (weekState.customTasks?.length || 0);
-        const percentTasks = totalTasks > 0 ? Math.round((totalCompleted / totalTasks) * 100) : 0;
-
-        let statusClass = "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300";
-        if (weekState.status === "COMPLETED") statusClass = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
-        if (weekState.status === "IN_PROGRESS") statusClass = "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30";
-
-        const card = document.createElement("div");
-        card.className = "bg-white dark:bg-cardDark p-4 sm:p-5 rounded-2xl border border-zinc-200 dark:border-borderDark hover:border-zinc-400 dark:hover:border-zinc-700 transition flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-sm";
-
-        card.innerHTML = `
-          <div class="flex-1 w-full">
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${w.badgeClass || 'badge-custom'}">${w.week}</span>
-              <span class="text-xs text-zinc-500 dark:text-zinc-400">${w.phaseName}</span>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${statusClass}">${formatStatus(weekState.status)}</span>
-              ${w.isCustom ? `<span class="text-[10px] bg-pink-500/10 text-pink-500 border border-pink-500/30 px-1.5 py-0.2 rounded">Custom</span>` : ''}
-            </div>
-            <h3 class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white hover:text-blue-500 cursor-pointer transition" onclick="openWeekModal('${w.id}')">${w.title}</h3>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 line-clamp-2">${w.objectives || ''}</p>
-            <div class="flex flex-wrap items-center gap-2.5 mt-2">
-              <span class="text-[11px] text-blue-600 dark:text-blue-400 font-mono bg-blue-50 dark:bg-subDark px-2 py-0.5 rounded border border-blue-200 dark:border-borderDark inline-flex items-center gap-1">
-                <svg class="w-3 h-3 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                ${w.tools || 'General'}
-              </span>
-              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1">
-                <svg class="w-3 h-3 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                ${totalCompleted}/${totalTasks} deliverables (${percentTasks}%)
-              </span>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-2 w-full md:w-auto justify-end pt-2 md:pt-0 border-t md:border-t-0 border-zinc-100 dark:border-zinc-800">
-            <select onchange="updateWeekStatus('${w.id}', this.value)" class="bg-zinc-50 dark:bg-subDark border border-zinc-200 dark:border-borderDark rounded-lg px-2 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none">
-              <option value="TODO" ${weekState.status === 'TODO' ? 'selected' : ''}>To Do</option>
-              <option value="IN_PROGRESS" ${weekState.status === 'IN_PROGRESS' ? 'selected' : ''}>In Progress</option>
-              <option value="COMPLETED" ${weekState.status === 'COMPLETED' ? 'selected' : ''}>Completed</option>
-            </select>
-            <button onclick="openWeekModal('${w.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition flex items-center gap-1">
-              Details & Tasks
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-            </button>
-          </div>
-        `;
-
-        container.appendChild(card);
-      });
-    }
-
-    function formatStatus(status) {
-      if (status === 'COMPLETED') return 'Completed';
-      if (status === 'IN_PROGRESS') return 'In Progress';
-      return 'Not Started';
-    }
-
-    function setPhaseFilter(phase) {
-      appState.currentPhaseFilter = phase;
-      ['ALL', 1, 2, 3, 4].forEach(p => {
-        const btn = document.getElementById(`filter-phase-${p}`);
-        if (!btn) return;
-        if (p === phase) {
-          btn.className = "px-2.5 py-1.5 rounded-lg font-semibold bg-blue-600 text-white flex-shrink-0";
-        } else {
-          btn.className = "px-2.5 py-1.5 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0";
-        }
-      });
-      renderRoadmap();
-    }
-
-    function updateWeekStatus(weekId, newStatus) {
-      if (!appState.weeks[weekId]) return;
-      appState.weeks[weekId].status = newStatus;
-      if (newStatus === "COMPLETED") {
-        const mod = getAllModules().find(w => w.id === weekId);
-        if (mod && mod.tasks) {
-          appState.weeks[weekId].baseTasksDone = new Array(mod.tasks.length).fill(true);
-        }
-        if (appState.weeks[weekId].customTasks) {
-          appState.weeks[weekId].customTasks.forEach(t => t.done = true);
-        }
-      }
-      saveState();
-      renderRoadmap();
-    }
-
-    // --- MODAL: TASKS & EXTENSIBILITY ---
-    function openWeekModal(weekId) {
-      const week = getAllModules().find(w => w.id === weekId);
-      if (!week) return;
-
-      appState.activeModalWeekId = weekId;
-      const weekState = appState.weeks[weekId] || { status: 'TODO', baseTasksDone: [], customTasks: [], notes: '' };
-
-      document.getElementById("modalWeekBadge").innerText = week.week;
-      document.getElementById("modalWeekBadge").className = `px-2 py-0.5 rounded text-xs font-semibold ${week.badgeClass || 'badge-custom'}`;
-      document.getElementById("modalPhaseBadge").innerText = week.phaseName;
-      document.getElementById("modalWeekTitle").innerText = week.title;
-      document.getElementById("modalWeekTools").innerText = `Tools: ${week.tools || 'General'}`;
-      document.getElementById("modalObjectives").innerText = week.objectives || 'No objectives specified.';
-
-      const conceptsDiv = document.getElementById("modalKeyConcepts");
-      if (week.concepts && week.concepts.length > 0) {
-        conceptsDiv.innerHTML = week.concepts.map(c => `<div>• ${c}</div>`).join("");
-      } else {
-        conceptsDiv.innerHTML = "<div>• Customized executive competencies.</div>";
-      }
-
-      renderModalTasks(week, weekState);
-
-      document.getElementById("modalNotes").value = weekState.notes || "";
-      document.getElementById("newCustomTaskInput").value = "";
-
-      document.getElementById("weekModal").classList.remove("hidden");
-    }
-
-    function renderModalTasks(week, weekState) {
-      const tasksDiv = document.getElementById("modalTasksList");
-      tasksDiv.innerHTML = "";
-
-      let completedCount = 0;
-      let totalCount = 0;
-
-      if (week.tasks) {
-        week.tasks.forEach((task, idx) => {
-          totalCount++;
-          const isDone = weekState.baseTasksDone ? weekState.baseTasksDone[idx] : false;
-          if (isDone) completedCount++;
-
-          const row = document.createElement("div");
-          row.className = "flex items-start justify-between gap-2 p-1.5 rounded-lg hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition";
-          row.innerHTML = `
-            <label class="flex items-start gap-2 cursor-pointer flex-1">
-              <input type="checkbox" onchange="toggleBaseTask('${week.id}', ${idx}, this.checked)" ${isDone ? 'checked' : ''} class="mt-0.5 rounded text-blue-600 focus:ring-0">
-              <span class="${isDone ? 'line-through text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}">${task.text}</span>
-            </label>
-          `;
-          tasksDiv.appendChild(row);
-        });
-      }
-
-      if (weekState.customTasks) {
-        weekState.customTasks.forEach((cTask, cIdx) => {
-          totalCount++;
-          if (cTask.done) completedCount++;
-
-          const row = document.createElement("div");
-          row.className = "flex items-start justify-between gap-2 p-1.5 rounded-lg bg-pink-500/5 dark:bg-pink-500/10 border border-pink-500/20";
-          row.innerHTML = `
-            <label class="flex items-start gap-2 cursor-pointer flex-1">
-              <input type="checkbox" onchange="toggleCustomTask('${week.id}', ${cIdx}, this.checked)" ${cTask.done ? 'checked' : ''} class="mt-0.5 rounded text-pink-600 focus:ring-0">
-              <span class="${cTask.done ? 'line-through text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}">${cTask.text}</span>
-            </label>
-            <button onclick="deleteCustomTask('${week.id}', ${cIdx})" class="text-zinc-400 hover:text-red-500 p-0.5 transition" title="Delete custom task">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            </button>
-          `;
-          tasksDiv.appendChild(row);
-        });
-      }
-
-      document.getElementById("modalTasksCount").innerText = `${completedCount} of ${totalCount} completed`;
-    }
-
-    function toggleBaseTask(weekId, idx, checked) {
-      if (!appState.weeks[weekId]) return;
-      if (!appState.weeks[weekId].baseTasksDone) appState.weeks[weekId].baseTasksDone = [];
-      appState.weeks[weekId].baseTasksDone[idx] = checked;
-      checkAutoCompletion(weekId);
-      saveState();
-      const week = getAllModules().find(w => w.id === weekId);
-      renderModalTasks(week, appState.weeks[weekId]);
-    }
-
-    function toggleCustomTask(weekId, idx, checked) {
-      if (!appState.weeks[weekId]?.customTasks) return;
-      appState.weeks[weekId].customTasks[idx].done = checked;
-      checkAutoCompletion(weekId);
-      saveState();
-      const week = getAllModules().find(w => w.id === weekId);
-      renderModalTasks(week, appState.weeks[weekId]);
-    }
-
-    function deleteCustomTask(weekId, idx) {
-      if (!appState.weeks[weekId]?.customTasks) return;
-      appState.weeks[weekId].customTasks.splice(idx, 1);
-      saveState();
-      const week = getAllModules().find(w => w.id === weekId);
-      renderModalTasks(week, appState.weeks[weekId]);
-    }
-
-    function addCustomTaskToCurrentWeek() {
-      const input = document.getElementById("newCustomTaskInput");
-      const text = input.value.trim();
-      if (!text || !appState.activeModalWeekId) return;
-
-      const weekId = appState.activeModalWeekId;
-      if (!appState.weeks[weekId].customTasks) {
-        appState.weeks[weekId].customTasks = [];
-      }
-      appState.weeks[weekId].customTasks.push({ text: text, done: false });
-      input.value = "";
-      saveState();
-
-      const week = getAllModules().find(w => w.id === weekId);
-      renderModalTasks(week, appState.weeks[weekId]);
-    }
-
-    function checkAutoCompletion(weekId) {
-      const week = getAllModules().find(w => w.id === weekId);
-      const wState = appState.weeks[weekId];
-      if (!week || !wState) return;
-
-      const baseAll = (week.tasks || []).length === 0 || (wState.baseTasksDone || []).every(Boolean);
-      const customAll = (wState.customTasks || []).length === 0 || (wState.customTasks || []).every(t => t.done);
-
-      if (baseAll && customAll) {
-        wState.status = 'COMPLETED';
-      } else if (wState.status === 'COMPLETED') {
-        wState.status = 'IN_PROGRESS';
+    function redo() {
+      if (historyIdx < history.length - 1) {
+        historyIdx++;
+        elements = JSON.parse(history[historyIdx]);
+        selectedId = null;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(elements));
+        render();
       }
     }
 
-    function closeWeekModal() {
-      document.getElementById("weekModal").classList.add("hidden");
-      appState.activeModalWeekId = null;
-      renderRoadmap();
+    function toWorld(clientX, clientY) {
+      return {
+        x: (clientX - pan.x) / zoom,
+        y: (clientY - pan.y) / zoom,
+      };
     }
 
-    function saveCurrentWeekNotes() {
-      if (!appState.activeModalWeekId) return;
-      appState.weeks[appState.activeModalWeekId].notes = document.getElementById("modalNotes").value;
-      saveState();
+    // Deterministic pseudo-random for sketchy lines
+    function rand(seed) {
+      const x = Math.sin(seed * 12.9898) * 43758.5453;
+      return x - Math.floor(x) - 0.5;
     }
 
-    // --- ADD CUSTOM MODULE MODAL ---
-    function openAddModuleModal() {
-      document.getElementById("newModTitle").value = "";
-      document.getElementById("newModTools").value = "";
-      document.getElementById("newModObjectives").value = "";
-      document.getElementById("newModTasks").value = "";
-      document.getElementById("addModuleModal").classList.remove("hidden");
-    }
-
-    function closeAddModuleModal() {
-      document.getElementById("addModuleModal").classList.add("hidden");
-    }
-
-    function saveNewModule() {
-      const title = document.getElementById("newModTitle").value.trim();
-      if (!title) {
-        alert("Please enter a module title.");
+    function drawSketchLine(x1, y1, x2, y2, seed, rough) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      if (!rough) {
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
         return;
       }
-      const phase = Number(document.getElementById("newModPhase").value);
-      const tools = document.getElementById("newModTools").value.trim() || "Python / SQL";
-      const objectives = document.getElementById("newModObjectives").value.trim() || "Mastery of advanced domain concepts.";
-      const rawTasks = document.getElementById("newModTasks").value.split(",").map(t => t.trim()).filter(Boolean);
-
-      const nextWeekNum = 22 + (appState.customModules?.length || 0) + 1;
-      const modId = `custom_w${Date.now()}`;
-
-      const newModule = {
-        id: modId,
-        week: `Week ${nextWeekNum}`,
-        phase: phase,
-        phaseName: `PHASE ${phase} · Custom Sprint`,
-        title: title,
-        tools: tools,
-        objectives: objectives,
-        badgeClass: "badge-custom",
-        isCustom: true,
-        tasks: rawTasks.map(t => ({ text: t, done: false })),
-        concepts: ["Custom strategic deliverable", "Executive architecture standards"]
-      };
-
-      if (!appState.customModules) appState.customModules = [];
-      appState.customModules.push(newModule);
-
-      appState.weeks[modId] = {
-        status: "TODO",
-        baseTasksDone: new Array(newModule.tasks.length).fill(false),
-        customTasks: [],
-        notes: ""
-      };
-
-      saveState();
-      closeAddModuleModal();
-      renderRoadmap();
-      updateHUD();
+      const mx = (x1 + x2) / 2 + rand(seed + 1) * 3;
+      const my = (y1 + y2) / 2 + rand(seed + 2) * 3;
+      ctx.quadraticCurveTo(mx, my, x2 + rand(seed + 3) * 1.5, y2 + rand(seed + 4) * 1.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x1 + rand(seed + 5) * 1.5, y1 + rand(seed + 6) * 1.5);
+      ctx.quadraticCurveTo(mx - rand(seed + 7) * 2, my - rand(seed + 8) * 2, x2, y2);
+      ctx.stroke();
     }
 
-    // --- HUD AND METRICS ENGINE ---
-    function updateHUD() {
-      const allMods = getAllModules();
-      let completedCount = 0;
-      let p1Completed = 0, p2Completed = 0, p3Completed = 0, p4Completed = 0;
-
-      allMods.forEach(w => {
-        const isDone = appState.weeks[w.id]?.status === 'COMPLETED';
-        if (isDone) {
-          completedCount++;
-          if (w.phase === 1) p1Completed++;
-          if (w.phase === 2) p2Completed++;
-          if (w.phase === 3) p3Completed++;
-          if (w.phase === 4) p4Completed++;
-        }
-      });
-
-      const totalModules = allMods.length;
-      const overallPct = totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0;
-
-      document.getElementById("overallPercentage").innerText = `${overallPct}%`;
-      document.getElementById("overallProgressBar").style.width = `${overallPct}%`;
-      document.getElementById("completedWeeksCount").innerText = `${completedCount} of ${totalModules} modules`;
-
-      const p1Total = allMods.filter(w => w.phase === 1).length;
-      const p2Total = allMods.filter(w => w.phase === 2).length;
-      const p3Total = allMods.filter(w => w.phase === 3).length;
-      const p4Total = allMods.filter(w => w.phase === 4).length;
-
-      document.getElementById("p1Stats").innerText = `${p1Completed} / ${p1Total} Wk`;
-      document.getElementById("p1ProgressBar").style.width = p1Total ? `${Math.round((p1Completed / p1Total) * 100)}%` : '0%';
-
-      document.getElementById("p2Stats").innerText = `${p2Completed} / ${p2Total} Wk`;
-      document.getElementById("p2ProgressBar").style.width = p2Total ? `${Math.round((p2Completed / p2Total) * 100)}%` : '0%';
-
-      document.getElementById("p3Stats").innerText = `${p3Completed} / ${p3Total} Wk`;
-      document.getElementById("p3ProgressBar").style.width = p3Total ? `${Math.round((p3Completed / p3Total) * 100)}%` : '0%';
-
-      document.getElementById("p4Stats").innerText = `${p4Completed} / ${p4Total} Wk`;
-      document.getElementById("p4ProgressBar").style.width = p4Total ? `${Math.round((p4Completed / p4Total) * 100)}%` : '0%';
-    }
-
-    // --- TAB 2: COMPETENCY MIND MAP ---
-    function renderCompetencyGrid() {
-      const grid = document.getElementById("competencyGrid");
-      if (!grid) return;
-      grid.innerHTML = "";
-
-      MINDMAP_DOMAINS.forEach(dom => {
-        const card = document.createElement("div");
-        card.className = "bg-white dark:bg-cardDark p-3.5 sm:p-4 rounded-xl border border-zinc-200 dark:border-borderDark shadow-sm";
-
-        const skillRows = dom.skills.map((s, idx) => {
-          const key = `${dom.id}_${idx}`;
-          const currentLevel = appState.competencies[key] || s.level;
-
-          let badgeColor = "bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300";
-          if (currentLevel === "Competent") badgeColor = "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30";
-          if (currentLevel === "Practitioner") badgeColor = "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30";
-          if (currentLevel.includes("SME") || currentLevel.includes("Lead")) badgeColor = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
-
-          return `
-            <div class="py-1.5 border-b border-zinc-100 dark:border-borderDark/60 last:border-b-0 flex items-center justify-between gap-2">
-              <span class="text-xs text-zinc-800 dark:text-zinc-200">${s.name}</span>
-              <button onclick="cycleSkillLevel('${key}')" class="px-2 py-0.5 text-[11px] rounded-md font-medium ${badgeColor} transition hover:scale-105" title="Tap to level up">
-                ${currentLevel}
-              </button>
-            </div>
-          `;
-        }).join("");
-
-        card.innerHTML = `
-          <div class="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-100 dark:border-borderDark">
-            <span class="w-7 h-7 rounded-lg bg-zinc-100 dark:bg-subDark border border-zinc-200 dark:border-borderDark flex items-center justify-center">${dom.iconSvg}</span>
-            <h3 class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white">${dom.title}</h3>
-          </div>
-          <div>${skillRows}</div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    function cycleSkillLevel(key) {
-      const levels = ["Novice", "Competent", "Practitioner", "SME / Lead"];
-      const current = appState.competencies[key] || "Competent";
-      let nextIndex = (levels.indexOf(current) + 1) % levels.length;
-      appState.competencies[key] = levels[nextIndex];
-      saveState();
-      renderCompetencyGrid();
-    }
-
-    // --- TAB 3: LEARNING HUB & SMART SEARCH ENGINE ---
-    function setLearnFilter(filterKey) {
-      appState.currentLearnFilter = filterKey;
-      ['ALL', 'stats', 'python', 'consulting', 'tips', 'saved'].forEach(k => {
-        const btn = document.getElementById(`lfilter-${k}`);
-        if (!btn) return;
-        if (k === filterKey) {
-          btn.className = "px-2.5 py-1 rounded-lg font-semibold bg-blue-600 text-white flex-shrink-0";
-        } else {
-          btn.className = "px-2.5 py-1 rounded-lg font-medium bg-zinc-100 dark:bg-subDark text-zinc-700 dark:text-zinc-300 flex-shrink-0";
-        }
-      });
-      renderLearningGrid();
-    }
-
-    function handleLearnSearch() {
-      renderLearningGrid();
-    }
-
-    function toggleTopicBookmark(topicId) {
-      if (!appState.bookmarkedTopics) appState.bookmarkedTopics = {};
-      appState.bookmarkedTopics[topicId] = !appState.bookmarkedTopics[topicId];
-      saveState();
-      renderLearningGrid();
-    }
-
-    function renderLearningGrid() {
-      const grid = document.getElementById("learningGrid");
-      if (!grid) return;
-
-      const filter = appState.currentLearnFilter || 'ALL';
-      const query = (document.getElementById("learnSearchInput")?.value || "").toLowerCase().trim();
-      const allTopics = getAllLearningTopics();
-
-      grid.innerHTML = "";
-
-      let matchCount = 0;
-
-      allTopics.forEach(topic => {
-        // Category filtering
-        if (filter === 'saved' && !appState.bookmarkedTopics?.[topic.id]) {
-          return;
-        }
-        if (filter !== 'ALL' && filter !== 'saved' && topic.category !== filter) {
-          return;
-        }
-
-        // Text query filtering
-        if (query) {
-          const searchTarget = (topic.title + " " + topic.layman + " " + topic.analogy + " " + topic.tip + " " + topic.categoryName).toLowerCase();
-          if (!searchTarget.includes(query)) {
-            return;
-          }
-        }
-
-        matchCount++;
-        const isSaved = appState.bookmarkedTopics?.[topic.id];
-
-        const card = document.createElement("div");
-        card.className = "bg-white dark:bg-subDark p-4 rounded-xl border border-zinc-200 dark:border-borderDark hover:border-zinc-400 dark:hover:border-zinc-700 transition flex flex-col justify-between shadow-sm";
-
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${topic.badgeClass || 'badge-p1'}">
-                ${topic.categoryName}
-              </span>
-              <button onclick="toggleTopicBookmark('${topic.id}')" class="p-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition ${isSaved ? 'text-amber-500' : 'text-zinc-400'}" title="${isSaved ? 'Remove Bookmark' : 'Bookmark this concept'}">
-                <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
-              </button>
-            </div>
-
-            <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-2">${topic.title}</h3>
-
-            <!-- Layman Explanation -->
-            <div class="mb-3">
-              <span class="text-[10px] uppercase font-bold tracking-wider text-blue-600 dark:text-blue-400 block mb-0.5">In Plain English</span>
-              <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">${topic.layman}</p>
-            </div>
-
-            <!-- Everyday Analogy -->
-            <div class="mb-3 bg-zinc-50 dark:bg-cardDark p-2.5 rounded-lg border border-zinc-200 dark:border-borderDark">
-              <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 block mb-0.5">Real-World Analogy</span>
-              <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">${topic.analogy}</p>
-            </div>
-
-            <!-- Pro Tip -->
-            <div class="bg-amber-500/5 dark:bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20">
-              <span class="text-[10px] uppercase font-bold tracking-wider text-amber-600 dark:text-amber-400 block mb-0.5">Senior Pro Tip</span>
-              <p class="text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">${topic.tip}</p>
-            </div>
-          </div>
-        `;
-
-        grid.appendChild(card);
-      });
-
-      if (matchCount === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full py-8 text-center text-zinc-400 text-xs">
-            No built-in topics matched your search. Tap <strong class="text-blue-500">"Explain in Layman Terms"</strong> above to look up this topic live or search Google.
-          </div>
-        `;
+    function drawElement(el) {
+      ctx.save();
+      ctx.strokeStyle = el.strokeColor;
+      if (document.body.classList.contains('dark') && el.strokeColor === '#1e1e1e') {
+        ctx.strokeStyle = '#e5e7eb';
       }
-    }
+      ctx.fillStyle = el.fillColor;
+      ctx.lineWidth = el.strokeWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
 
-    // --- LIVE LOOKUP & GOOGLE SEARCH INTEGRATION ---
-    async function executeLiveConceptLookup() {
-      const input = document.getElementById("learnSearchInput");
-      const query = input?.value.trim();
-      const lookupBox = document.getElementById("liveLookupBox");
-      if (!query || !lookupBox) return;
+      const seed = el.seed || 1;
+      const r = el.rough !== false;
 
-      lookupBox.classList.remove("hidden");
-      lookupBox.innerHTML = `
-        <div class="flex items-center gap-2 text-zinc-400 py-2">
-          <svg class="w-4 h-4 animate-spin text-blue-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-          <span>Gathering intelligence & structuring layman explanation for "${query}"...</span>
-        </div>
-      `;
-
-      try {
-        // Query Wikipedia REST API for clean summary
-        const cleanQuery = encodeURIComponent(query);
-        const resp = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${cleanQuery}`);
-        
-        let title = query;
-        let extract = "";
-
-        if (resp.ok) {
-          const data = await resp.json();
-          title = data.title || query;
-          extract = data.extract || "";
+      if (el.type === 'rect') {
+        if (el.fillColor !== 'transparent') {
+          ctx.fillRect(el.x, el.y, el.w, el.h);
         }
-
-        // Generate tailored layman breakdown
-        let laymanSummary = extract 
-          ? `In simple terms: ${extract.slice(0, 280)}${extract.length > 280 ? '...' : ''}`
-          : `A core method in modern data analytics and problem solving, designed to isolate variables, quantify uncertainty, and turn ambiguous problems into actionable business decisions.`;
-
-        let analogy = `Think of ${title} like testing a new recipe in a restaurant kitchen: instead of guessing what customers think, you systematically isolate the key ingredients to guarantee customer delight and profit.`;
-        let proTip = `When explaining ${title} to executive leadership, state the business impact and margin gain first before detailing the underlying methodology.`;
-
-        const newTopicId = `custom_topic_${Date.now()}`;
-        const topicObj = {
-          id: newTopicId,
-          title: title,
-          category: "custom",
-          categoryName: "Custom Lookup",
-          badgeClass: "badge-custom",
-          layman: laymanSummary,
-          analogy: analogy,
-          tip: proTip
-        };
-
-        lookupBox.innerHTML = `
-          <div class="bg-white dark:bg-cardDark p-4 rounded-xl border border-blue-500/40 shadow-sm animate-in fade-in duration-200">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="px-2 py-0.5 rounded text-[11px] font-semibold badge-custom">Live Knowledge Summary</span>
-              <div class="flex items-center gap-2">
-                <a href="https://www.google.com/search?q=${encodeURIComponent(query + ' data analytics layman explanation')}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline inline-flex items-center gap-1 text-[11px]">
-                  Google Search
-                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                </a>
-              </div>
-            </div>
-
-            <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-2">${title}</h3>
-
-            <div class="space-y-2 mb-3">
-              <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed"><strong class="text-blue-500">Layman Definition:</strong> ${laymanSummary}</p>
-              <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed"><strong class="text-emerald-500">Everyday Example:</strong> ${analogy}</p>
-              <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed"><strong class="text-amber-500">Architect Rule:</strong> ${proTip}</p>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-borderDark">
-              <button onclick="saveCustomLearningTopic(${JSON.stringify(topicObj).replace(/"/g, '&quot;')})" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
-                + Save to My Learning Deck
-              </button>
-            </div>
-          </div>
-        `;
-
-      } catch (err) {
-        lookupBox.innerHTML = `
-          <div class="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs flex items-center justify-between">
-            <span>Could not fetch automated summary. Tap to search directly on Google.</span>
-            <a href="https://www.google.com/search?q=${encodeURIComponent(query + ' layman explanation')}" target="_blank" class="px-2.5 py-1 bg-zinc-800 text-white rounded text-[11px]">Search Google</a>
-          </div>
-        `;
+        drawSketchLine(el.x, el.y, el.x + el.w, el.y, seed, r);
+        drawSketchLine(el.x + el.w, el.y, el.x + el.w, el.y + el.h, seed + 10, r);
+        drawSketchLine(el.x + el.w, el.y + el.h, el.x, el.y + el.h, seed + 20, r);
+        drawSketchLine(el.x, el.y + el.h, el.x, el.y, seed + 30, r);
+      } else if (el.type === 'ellipse') {
+        const cx = el.x + el.w / 2;
+        const cy = el.y + el.h / 2;
+        const rx = Math.abs(el.w / 2);
+        const ry = Math.abs(el.h / 2);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        if (el.fillColor !== 'transparent') ctx.fill();
+        ctx.stroke();
+        if (r) {
+          ctx.beginPath();
+          ctx.ellipse(cx + rand(seed) * 2, cy + rand(seed + 1) * 2, rx, ry, 0.02, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (el.type === 'diamond') {
+        const cx = el.x + el.w / 2;
+        const cy = el.y + el.h / 2;
+        const pts = [
+          [cx, el.y],
+          [el.x + el.w, cy],
+          [cx, el.y + el.h],
+          [el.x, cy],
+        ];
+        if (el.fillColor !== 'transparent') {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          pts.slice(1).forEach((p) => ctx.lineTo(p[0], p[1]));
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (let i = 0; i < 4; i++) {
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % 4];
+          drawSketchLine(p1[0], p1[1], p2[0], p2[1], seed + i * 10, r);
+        }
+      } else if (el.type === 'line' || el.type === 'arrow') {
+        const x1 = el.x, y1 = el.y, x2 = el.x + el.w, y2 = el.y + el.h;
+        drawSketchLine(x1, y1, x2, y2, seed, r);
+        if (el.type === 'arrow') {
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const len = 14;
+          drawSketchLine(x2, y2, x2 - len * Math.cos(angle - 0.45), y2 - len * Math.sin(angle - 0.45), seed + 50, r);
+          drawSketchLine(x2, y2, x2 - len * Math.cos(angle + 0.45), y2 - len * Math.sin(angle + 0.45), seed + 60, r);
+        }
+      } else if (el.type === 'pen' && el.points && el.points.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(el.points[0].x, el.points[0].y);
+        for (let i = 1; i < el.points.length; i++) {
+          ctx.lineTo(el.points[i].x, el.points[i].y);
+        }
+        ctx.stroke();
+      } else if (el.type === 'text') {
+        ctx.font = `${el.fontSize || 20}px "Comic Sans MS", "Segoe Print", cursive, sans-serif`;
+        ctx.fillStyle = ctx.strokeStyle;
+        const lines = (el.text || '').split('\n');
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, el.x, el.y + (idx + 1) * (el.fontSize || 20) * 1.2);
+        });
       }
-    }
 
-    function saveCustomLearningTopic(topic) {
-      if (!appState.customTopics) appState.customTopics = [];
-      appState.customTopics.unshift(topic);
-      if (!appState.bookmarkedTopics) appState.bookmarkedTopics = {};
-      appState.bookmarkedTopics[topic.id] = true;
-      saveState();
-      renderLearningGrid();
-      document.getElementById("liveLookupBox").classList.add("hidden");
-      alert(`"${topic.title}" has been saved to your learning deck.`);
-    }
-
-    function openGoogleSearch() {
-      const q = document.getElementById("learnSearchInput")?.value.trim() || "data analytics consulting concepts";
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(q + ' statistics python consulting layman')}`, '_blank');
-    }
-
-    // --- TAB SWITCHER (DESKTOP & MOBILE SYNCHRONIZED) ---
-    function switchTab(tabId) {
-      const tabs = ['roadmap', 'mindmap', 'learning', 'cheatsheet', 'timer'];
-      tabs.forEach(t => {
-        const view = document.getElementById(`view-${t}`);
-        const desktopBtn = document.getElementById(`tabBtn-${t}`);
-        const mobBtn = document.getElementById(`mobTab-${t}`);
-
-        if (t === tabId) {
-          view.classList.remove('hidden');
-          if (desktopBtn) {
-            desktopBtn.className = "px-4 py-2 font-semibold text-blue-600 dark:text-blue-400 border-b-2 border-blue-500 flex items-center gap-2";
-          }
-          if (mobBtn) {
-            mobBtn.className = "flex flex-col items-center py-1.5 px-3 text-blue-600 dark:text-blue-400";
-            mobBtn.querySelector("span").className = "text-[10px] font-bold";
-          }
-        } else {
-          view.classList.add('hidden');
-          if (desktopBtn) {
-            desktopBtn.className = "px-4 py-2 font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white flex items-center gap-2";
-          }
-          if (mobBtn) {
-            mobBtn.className = "flex flex-col items-center py-1.5 px-3 text-zinc-500 dark:text-zinc-400";
-            mobBtn.querySelector("span").className = "text-[10px] font-medium";
-          }
-        }
-      });
-
-      if (tabId === 'mindmap') renderCompetencyGrid();
-      if (tabId === 'learning') renderLearningGrid();
-      if (tabId === 'timer') updateTimerDisplay();
-    }
-
-    // --- TAB 5: POMODORO TIMER ---
-    let timerInterval = null;
-    let timerTotalSeconds = 25 * 60;
-    let timerRemainingSeconds = 25 * 60;
-    let isTimerRunning = false;
-
-    function toggleTimer() {
-      if (isTimerRunning) {
-        clearInterval(timerInterval);
-        isTimerRunning = false;
-        document.getElementById("timerToggleBtn").innerText = "Resume Session";
-        document.getElementById("timerStatus").innerText = "Paused";
-      } else {
-        isTimerRunning = true;
-        document.getElementById("timerToggleBtn").innerText = "Pause Session";
-        document.getElementById("timerStatus").innerText = "Focusing...";
-        timerInterval = setInterval(() => {
-          if (timerRemainingSeconds > 0) {
-            timerRemainingSeconds--;
-            appState.pomodoro.secondsWorked++;
-            updateTimerDisplay();
-          } else {
-            clearInterval(timerInterval);
-            isTimerRunning = false;
-            appState.pomodoro.count++;
-            saveState();
-            alert("Sprint complete. Take a 5-minute break.");
-            resetTimer();
-          }
-        }, 1000);
+      if (el.id === selectedId) {
+        const b = getBounds(el);
+        ctx.strokeStyle = '#6965db';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12);
       }
+
+      ctx.restore();
     }
 
-    function resetTimer() {
-      clearInterval(timerInterval);
-      isTimerRunning = false;
-      timerRemainingSeconds = timerTotalSeconds;
-      document.getElementById("timerToggleBtn").innerText = "Start Focus Session";
-      document.getElementById("timerStatus").innerText = "Ready";
-      updateTimerDisplay();
-    }
-
-    function updateTimerDisplay() {
-      const minutes = Math.floor(timerRemainingSeconds / 60);
-      const seconds = timerRemainingSeconds % 60;
-      document.getElementById("timerDisplay").innerText = 
-        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-
-      const circle = document.getElementById("timerCircle");
-      const perimeter = 2 * Math.PI * 44;
-      const progress = (timerTotalSeconds - timerRemainingSeconds) / timerTotalSeconds;
-      circle.style.strokeDashoffset = perimeter * (1 - progress);
-
-      document.getElementById("pomodoroCount").innerText = appState.pomodoro.count;
-      document.getElementById("pomodoroHours").innerText = (appState.pomodoro.secondsWorked / 3600).toFixed(1);
-    }
-
-    // --- DATA BACKUP & RESTORE ---
-    function exportData() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `Upskilling_Tracker_${new Date().toISOString().slice(0,10)}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-    }
-
-    function importData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const imported = JSON.parse(e.target.result);
-          appState = imported;
-          saveState();
-          applyTheme(appState.theme || 'dark');
-          renderRoadmap();
-          renderCompetencyGrid();
-          renderLearningGrid();
-          updateHUD();
-          alert("Progress and custom learning deck restored successfully.");
-        } catch (err) {
-          alert("Invalid JSON file format.");
-        }
+    function getBounds(el) {
+      if (el.type === 'pen' && el.points?.length) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        el.points.forEach((p) => {
+          if (p.x < minX) minX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y > maxY) maxY = p.y;
+        });
+        return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+      }
+      if (el.type === 'text') {
+        const lines = (el.text || '').split('\n');
+        const fs = el.fontSize || 20;
+        const maxLen = Math.max(...lines.map((l) => l.length), 1);
+        return { x: el.x, y: el.y, w: maxLen * fs * 0.6, h: lines.length * fs * 1.25 };
+      }
+      return {
+        x: Math.min(el.x, el.x + el.w),
+        y: Math.min(el.y, el.y + el.h),
+        w: Math.abs(el.w),
+        h: Math.abs(el.h),
       };
-      reader.readAsText(file);
     }
 
-    // --- INITIALIZE ---
-    window.addEventListener("DOMContentLoaded", () => {
-      initAppState();
-      updateHUD();
-      renderRoadmap();
-      renderLearningGrid();
-      updateTimerDisplay();
+    function hitTest(wx, wy) {
+      for (let i = elements.length - 1; i >= 0; i--) {
+        const b = getBounds(elements[i]);
+        if (wx >= b.x - 8 && wx <= b.x + b.w + 8 && wy >= b.y - 8 && wy <= b.y + b.h + 8) {
+          return elements[i];
+        }
+      }
+      return null;
+    }
+
+    function render() {
+      const dpr = window.devicePixelRatio || 1;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.translate(pan.x, pan.y);
+      ctx.scale(zoom, zoom);
+      elements.forEach(drawElement);
+      if (currentEl) drawElement(currentEl);
+      ctx.restore();
+    }
+
+    // Pointer events
+    canvas.addEventListener('pointerdown', (e) => {
+      if (spacePressed || e.button === 1) {
+        isPanning = true;
+        panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+        return;
+      }
+
+      const pt = toWorld(e.clientX, e.clientY);
+
+      if (tool === 'text') {
+        openTextEditor(e.clientX, e.clientY, pt.x, pt.y);
+        return;
+      }
+
+      if (tool === 'eraser') {
+        isDrawing = true;
+        const hit = hitTest(pt.x, pt.y);
+        if (hit) {
+          elements = elements.filter((x) => x.id !== hit.id);
+          saveHistory();
+          render();
+        }
+        return;
+      }
+
+      if (tool === 'select') {
+        const hit = hitTest(pt.x, pt.y);
+        selectedId = hit ? hit.id : null;
+        if (hit) {
+          isDrawing = true;
+          dragOffset = { x: pt.x - hit.x, y: pt.y - hit.y };
+        }
+        render();
+        return;
+      }
+
+      isDrawing = true;
+      selectedId = null;
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      currentEl = {
+        id,
+        type: tool,
+        x: pt.x,
+        y: pt.y,
+        w: 0,
+        h: 0,
+        strokeColor,
+        fillColor,
+        strokeWidth,
+        rough: roughMode,
+        seed: Math.floor(Math.random() * 1000),
+        points: tool === 'pen' ? [{ x: pt.x, y: pt.y }] : undefined,
+      };
+      render();
     });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (isPanning) {
+        pan.x = e.clientX - panStart.x;
+        pan.y = e.clientY - panStart.y;
+        render();
+        return;
+      }
+      if (!isDrawing) return;
+      const pt = toWorld(e.clientX, e.clientY);
+
+      if (tool === 'eraser') {
+        const hit = hitTest(pt.x, pt.y);
+        if (hit) {
+          elements = elements.filter((x) => x.id !== hit.id);
+          render();
+        }
+        return;
+      }
+
+      if (tool === 'select' && selectedId) {
+        const el = elements.find((x) => x.id === selectedId);
+        if (el) {
+          const dx = pt.x - dragOffset.x - el.x;
+          const dy = pt.y - dragOffset.y - el.y;
+          el.x += dx;
+          el.y += dy;
+          if (el.points) el.points.forEach((p) => { p.x += dx; p.y += dy; });
+          render();
+        }
+        return;
+      }
+
+      if (!currentEl) return;
+      if (currentEl.type === 'pen') {
+        currentEl.points.push({ x: pt.x, y: pt.y });
+      } else {
+        currentEl.w = pt.x - currentEl.x;
+        currentEl.h = pt.y - currentEl.y;
+      }
+      render();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isPanning) { isPanning = false; return; }
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      if (tool === 'select' && selectedId) {
+        saveHistory();
+        return;
+      }
+      if (tool === 'eraser') {
+        saveHistory();
+        return;
+      }
+      if (currentEl) {
+        const b = getBounds(currentEl);
+        if (b.w > 2 || b.h > 2 || (currentEl.points && currentEl.points.length > 2)) {
+          elements.push(currentEl);
+          saveHistory();
+        }
+        currentEl = null;
+        render();
+      }
+    });
+
+    function openTextEditor(cx, cy, wx, wy) {
+      textEditor.style.display = 'block';
+      textEditor.style.left = `${cx}px`;
+      textEditor.style.top = `${cy}px`;
+      textEditor.style.fontSize = `${20 * zoom}px`;
+      textEditor.value = '';
+      textEditor.focus();
+
+      const commit = () => {
+        const val = textEditor.value.trim();
+        textEditor.style.display = 'none';
+        textEditor.onblur = null;
+        if (val) {
+          elements.push({
+            id: Date.now().toString(36),
+            type: 'text',
+            x: wx,
+            y: wy,
+            text: val,
+            fontSize: 20,
+            strokeColor,
+            fillColor: 'transparent',
+            strokeWidth,
+          });
+          saveHistory();
+          render();
+        }
+      };
+      textEditor.onblur = commit;
+      textEditor.onkeydown = (ev) => {
+        if (ev.key === 'Escape') {
+          textEditor.value = '';
+          commit();
+        }
+      };
+    }
+
+    // Toolbar & Shortcuts
+    function setTool(t) {
+      tool = t;
+      document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tool === t);
+      });
+      canvas.className = t === 'select' ? 'select-mode' : '';
+    }
+
+    document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
+      b.addEventListener('click', () => setTool(b.dataset.tool));
+    });
+
+    const keyMap = {
+      '1': 'select', v: 'select',
+      '2': 'rect', r: 'rect',
+      '3': 'ellipse', o: 'ellipse',
+      '4': 'diamond', d: 'diamond',
+      '5': 'arrow', a: 'arrow',
+      '6': 'line', l: 'line',
+      '7': 'pen', p: 'pen',
+      '8': 'text', t: 'text',
+      '9': 'eraser', e: 'eraser',
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === textEditor) return;
+      if (e.code === 'Space') {
+        spacePressed = true;
+        canvas.className = 'pan-mode';
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+        elements = elements.filter((x) => x.id !== selectedId);
+        selectedId = null;
+        saveHistory();
+        render();
+        return;
+      }
+      const mapped = keyMap[e.key.toLowerCase()];
+      if (mapped && !e.ctrlKey && !e.metaKey) setTool(mapped);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        spacePressed = false;
+        canvas.className = tool === 'select' ? 'select-mode' : '';
+      }
+    });
+
+    // Properties
+    document.querySelectorAll('#stroke-swatches .swatch').forEach((s) => {
+      s.addEventListener('click', () => {
+        document.querySelectorAll('#stroke-swatches .swatch').forEach((x) => x.classList.remove('active'));
+        s.classList.add('active');
+        strokeColor = s.dataset.color;
+      });
+    });
+
+    document.querySelectorAll('#fill-swatches .swatch').forEach((s) => {
+      s.addEventListener('click', () => {
+        document.querySelectorAll('#fill-swatches .swatch').forEach((x) => x.classList.remove('active'));
+        s.classList.add('active');
+        fillColor = s.dataset.color;
+      });
+    });
+
+    document.querySelectorAll('#width-btns .opt-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#width-btns .opt-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        strokeWidth = Number(b.dataset.w);
+      });
+    });
+
+    document.querySelectorAll('#style-btns .opt-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#style-btns .opt-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        roughMode = b.dataset.rough === '1';
+      });
+    });
+
+    // Zoom & Undo/Redo
+    const updateZoom = (next) => {
+      zoom = Math.min(3, Math.max(0.25, next));
+      document.getElementById('zoom-label').textContent = `${Math.round(zoom * 100)}%`;
+      render();
+    };
+    document.getElementById('zoom-in').onclick = () => updateZoom(zoom + 0.15);
+    document.getElementById('zoom-out').onclick = () => updateZoom(zoom - 0.15);
+    canvas.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        updateZoom(zoom - e.deltaY * 0.001);
+      }
+    }, { passive: false });
+
+    document.getElementById('undo-btn').onclick = undo;
+    document.getElementById('redo-btn').onclick = redo;
+
+    document.getElementById('theme-btn').onclick = () => {
+      const dark = document.body.classList.toggle('dark');
+      document.getElementById('theme-btn').textContent = dark ? '☀️' : '🌙';
+      render();
+    };
+
+    document.getElementById('clear-btn').onclick = () => {
+      if (elements.length === 0) return;
+      elements = [];
+      selectedId = null;
+      saveHistory();
+      render();
+    };
+
+    document.getElementById('export-png').onclick = () => {
+      const link = document.createElement('a');
+      link.download = `sketchboard-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
+    resize();
   </script>
 </body>
 </html>
