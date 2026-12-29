@@ -803,9 +803,9 @@
 
   <!-- Top Right Export / Save / Sync / Clear -->
   <div class="top-right">
-    <button class="action-pill" id="sync-btn" title="Cloud Sync across devices (GitHub Gist)">
+    <button class="action-pill" id="sync-btn" title="Private GitHub Repository Sync">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-      Sync
+      <span id="sync-btn-label">Sync</span>
     </button>
     <button class="action-pill" id="save-json" title="Export Scene JSON">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -966,31 +966,50 @@
     Style
   </button>
 
-  <!-- GitHub Private Gist Cloud Sync Modal -->
+  <!-- Private GitHub Repository JSON Sync Modal (replicated from trackr) -->
   <div class="modal-backdrop" id="sync-modal">
     <div class="modal" style="max-width:440px;">
       <div class="modal-head">
-        <h2>Cloud Sync (Private GitHub Gist)</h2>
+        <h2>Private GitHub Repo Sync</h2>
         <button class="mini-icon-btn" id="sync-close" title="Close">
           <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <p class="modal-desc">Save all pages &amp; folders to your own <strong>private GitHub Gist</strong> so you can open them on phone &amp; laptop. Your token stays in this browser only.</p>
-      <div class="prop-group">
-        <label>GitHub Personal Access Token (with gist scope)</label>
-        <input type="text" id="sync-token" placeholder="github_pat_... or ghp_..." autocomplete="off" />
+      <p class="modal-desc">Stores all pages &amp; folders in a JSON file inside your private GitHub repository (same as <strong>trackr</strong>). Your PAT is kept in <strong>memory only</strong> — never saved to <code>localStorage</code>.</p>
+      <div class="modal-row">
+        <div class="prop-group" style="flex:1;">
+          <label>Owner</label>
+          <input type="text" id="sync-owner" placeholder="codebase-lab-cloud" autocomplete="off" />
+        </div>
+        <div class="prop-group" style="flex:1;">
+          <label>Repository</label>
+          <input type="text" id="sync-repo" placeholder="thoughtboard-data" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-row">
+        <div class="prop-group" style="flex:0.7;">
+          <label>Branch</label>
+          <input type="text" id="sync-branch" value="main" autocomplete="off" />
+        </div>
+        <div class="prop-group" style="flex:1.3;">
+          <label>JSON File Path</label>
+          <input type="text" id="sync-path" value="thoughtboard-data.json" autocomplete="off" />
+        </div>
       </div>
       <div class="prop-group">
-        <label>Gist ID (leave blank to create a new private Gist on first Push)</label>
-        <input type="text" id="sync-gist-id" placeholder="Auto-created on first push" autocomplete="off" />
+        <label>Fine-grained PAT (Contents: Read &amp; write — memory only)</label>
+        <input type="text" id="sync-token" placeholder="github_pat_..." autocomplete="off" style="-webkit-text-security:disc;" />
       </div>
-      <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
-        <input type="checkbox" id="sync-auto" /> Auto-push changes after edits
-      </label>
       <div id="sync-status" style="font-size:12px;color:var(--muted);min-height:18px;"></div>
-      <div class="modal-foot">
-        <button class="action-pill" id="sync-pull">Pull from Cloud</button>
-        <button class="action-pill primary" id="sync-push">Push to Cloud</button>
+      <div class="modal-foot" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <div style="display:flex;gap:6px;">
+          <button class="action-pill" id="sync-disconnect" style="display:none;">Disconnect</button>
+          <button class="action-pill" id="sync-pull" style="display:none;">Refresh from GitHub</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-left:auto;">
+          <button class="action-pill" id="sync-push" style="display:none;">Save Now</button>
+          <button class="action-pill primary" id="sync-connect">Connect &amp; Sync</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2585,79 +2604,106 @@
       });
     };
 
-    /* ---------------- GitHub Private Gist Cloud Sync ---------------- */
-    const SYNC_KEY = 'thoughtboard_sync_v1';
-    let syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || '{"token":"","gistId":"","auto":false}');
+    /* ---------------- Private GitHub Repository JSON Sync (replicated from trackr) ---------------- */
+    const SYNC_CONFIG_KEY = 'thoughtboard_github_config';
+    const te = new TextEncoder();
+    const td = new TextDecoder();
+    const utf8ToB64 = (str) => {
+      const bytes = te.encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
+    const b64ToUtf8 = (b64) => {
+      const clean = String(b64).replace(/\s+/g, '');
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return td.decode(bytes);
+    };
+    const encodePath = (p) => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+
+    let githubConfig = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || 'null') || {
+      owner: 'codebase-lab-cloud',
+      repo: '',
+      branch: 'main',
+      path: 'thoughtboard-data.json',
+    };
+    // PAT is kept in memory only — never written to localStorage, matching trackr
+    let githubToken = null;
+    let remoteSha = null;
+    let saveChain = Promise.resolve();
+    let pendingSnapshot = null;
     let syncTimer = null;
 
     const syncModal = document.getElementById('sync-modal');
+    const syncOwnerEl = document.getElementById('sync-owner');
+    const syncRepoEl = document.getElementById('sync-repo');
+    const syncBranchEl = document.getElementById('sync-branch');
+    const syncPathEl = document.getElementById('sync-path');
     const syncTokenEl = document.getElementById('sync-token');
-    const syncGistEl = document.getElementById('sync-gist-id');
-    const syncAutoEl = document.getElementById('sync-auto');
     const syncStatusEl = document.getElementById('sync-status');
+    const syncBtnLabel = document.getElementById('sync-btn-label');
+    const syncConnectBtn = document.getElementById('sync-connect');
+    const syncPullBtn = document.getElementById('sync-pull');
+    const syncPushBtn = document.getElementById('sync-push');
+    const syncDisconnectBtn = document.getElementById('sync-disconnect');
 
-    function setSyncStatus(msg, isErr = false) {
-      syncStatusEl.textContent = msg;
-      syncStatusEl.style.color = isErr ? 'var(--danger)' : 'var(--muted)';
-    }
-
-    function saveSyncCfg() {
-      syncCfg = {
-        token: syncTokenEl.value.trim(),
-        gistId: syncGistEl.value.trim(),
-        auto: syncAutoEl.checked,
-      };
-      localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
-    }
-
-    async function pushToGist() {
-      saveSyncCfg();
-      if (!syncCfg.token) { setSyncStatus('Enter a GitHub PAT with gist scope first.', true); return; }
-      setSyncStatus('Pushing workspace to private GitHub Gist...');
-      const payload = JSON.stringify({ pages, folders, updatedAt: Date.now() });
-      const body = {
-        description: 'ThoughtBoard Cloud Workspace (private sync)',
-        public: false,
-        files: { 'thoughtboard-workspace.json': { content: payload } },
-      };
-      try {
-        const url = syncCfg.gistId
-          ? `https://api.github.com/gists/${syncCfg.gistId}`
-          : 'https://api.github.com/gists';
-        const res = await fetch(url, {
-          method: syncCfg.gistId ? 'PATCH' : 'POST',
-          headers: {
-            Authorization: `Bearer ${syncCfg.token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!syncCfg.gistId && data.id) {
-          syncCfg.gistId = data.id;
-          syncGistEl.value = data.id;
-          localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
-        }
-        setSyncStatus(`Synced! Gist ID: ${syncCfg.gistId} (${new Date().toLocaleTimeString()})`);
-      } catch (err) {
-        setSyncStatus(`Push failed: ${err.message}`, true);
+    function setSyncStatus(msg, label = null, isErr = false) {
+      if (syncStatusEl) {
+        syncStatusEl.textContent = msg;
+        syncStatusEl.style.color = isErr ? 'var(--danger)' : 'var(--muted)';
       }
+      if (label && syncBtnLabel) syncBtnLabel.textContent = label;
     }
 
-    async function pullFromGist() {
-      saveSyncCfg();
-      if (!syncCfg.token || !syncCfg.gistId) { setSyncStatus('Enter both Token and Gist ID to pull.', true); return; }
-      setSyncStatus('Pulling workspace from GitHub Gist...');
+    function refreshSyncButtons() {
+      const connected = !!githubToken;
+      syncPullBtn.style.display = connected ? 'inline-flex' : 'none';
+      syncPushBtn.style.display = connected ? 'inline-flex' : 'none';
+      syncDisconnectBtn.style.display = connected ? 'inline-flex' : 'none';
+      syncConnectBtn.textContent = connected ? 'Replace PAT' : 'Connect & Sync';
+    }
+
+    function ghApiBase() {
+      return `https://api.github.com/repos/${encodeURIComponent(githubConfig.owner)}/${encodeURIComponent(githubConfig.repo)}`;
+    }
+
+    async function githubRequest(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          Authorization: `Bearer ${githubToken}`,
+          'Content-Type': 'application/json',
+          ...(options.headers || {}),
+        },
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+      if (!res.ok) {
+        const err = new Error(data?.message || `GitHub HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    async function loadRemoteState(createWhenMissing = true) {
+      const url = `${ghApiBase()}/contents/${encodePath(githubConfig.path)}?ref=${encodeURIComponent(githubConfig.branch)}`;
       try {
-        const res = await fetch(`https://api.github.com/gists/${syncCfg.gistId}`, {
-          headers: { Authorization: `Bearer ${syncCfg.token}` },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const file = data.files?.['thoughtboard-workspace.json'];
-        if (!file?.content) throw new Error('No workspace file in Gist');
-        const parsed = JSON.parse(file.content);
+        const file = await githubRequest(url);
+        remoteSha = file.sha;
+        let encoded = file.content;
+        if (!encoded && file.git_url) {
+          const blob = await githubRequest(file.git_url);
+          encoded = blob.content;
+        }
+        if (!encoded) throw new Error('GitHub did not return JSON file content.');
+        const parsed = JSON.parse(b64ToUtf8(encoded));
         if (Array.isArray(parsed.pages) && parsed.pages.length) {
           pages = parsed.pages;
           folders = Array.isArray(parsed.folders) ? parsed.folders : [];
@@ -2666,31 +2712,107 @@
           history = [JSON.stringify(elements)];
           historyIdx = 0;
           setSingleSelection(null);
-          savePages(); renderPages(); syncPropsPanel(); render();
-          setSyncStatus(`Pulled ${pages.length} page(s) (${new Date().toLocaleTimeString()})`);
+          _origSavePages(); renderPages(); syncPropsPanel(); render();
         }
+        pendingSnapshot = null;
+        setSyncStatus(`Synced with ${githubConfig.owner}/${githubConfig.repo} (${pages.length} page(s))`, 'Saved');
       } catch (err) {
-        setSyncStatus(`Pull failed: ${err.message}`, true);
+        if (err.status === 404 && createWhenMissing) {
+          remoteSha = null;
+          await writeRemoteState(JSON.stringify({ version: 1, storage: 'github-json', pages, folders, updatedAt: Date.now() }), 'Initialize ThoughtBoard data');
+          setSyncStatus(`Created ${githubConfig.path} in ${githubConfig.owner}/${githubConfig.repo}`, 'Saved');
+          return;
+        }
+        throw err;
+      }
+    }
+
+    async function writeRemoteState(snapshot, message = 'Update ThoughtBoard data') {
+      setSyncStatus('Saving to GitHub…', 'Saving…');
+      const url = `${ghApiBase()}/contents/${encodePath(githubConfig.path)}`;
+      const body = { message, content: utf8ToB64(snapshot), branch: githubConfig.branch };
+      if (remoteSha) body.sha = remoteSha;
+      const result = await githubRequest(url, { method: 'PUT', body: JSON.stringify(body) });
+      remoteSha = result.content?.sha || result.commit?.sha || remoteSha;
+    }
+
+    async function persistRemote(message = 'Update ThoughtBoard data') {
+      if (!githubToken) return false;
+      const snapshot = JSON.stringify({ version: 1, storage: 'github-json', pages, folders, updatedAt: Date.now() });
+      pendingSnapshot = snapshot;
+      saveChain = saveChain.catch(() => false).then(async () => {
+        try {
+          await writeRemoteState(snapshot, message);
+          if (pendingSnapshot === snapshot) {
+            pendingSnapshot = null;
+            setSyncStatus(`Saved to GitHub (${new Date().toLocaleTimeString()})`, 'Saved');
+          }
+          return true;
+        } catch (err) {
+          setSyncStatus(`Sync failed: ${err.message}`, 'Unsynced', true);
+          return false;
+        }
+      });
+      return saveChain;
+    }
+
+    async function connectGitHubRepo() {
+      const owner = syncOwnerEl.value.trim();
+      const repo = syncRepoEl.value.trim();
+      const branch = syncBranchEl.value.trim() || 'main';
+      const path = syncPathEl.value.trim() || 'thoughtboard-data.json';
+      const token = syncTokenEl.value.trim();
+      if (!owner || !repo || !token) {
+        setSyncStatus('Enter Owner, Repository, and PAT.', null, true);
+        return;
+      }
+      githubConfig = { owner, repo, branch, path };
+      githubToken = token;
+      // Save ONLY repo details (never the PAT!) — matches trackr
+      localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(githubConfig));
+      syncConnectBtn.disabled = true;
+      setSyncStatus('Connecting to GitHub…', 'Syncing…');
+      try {
+        await loadRemoteState(true);
+        syncTokenEl.value = '';
+        refreshSyncButtons();
+      } catch (err) {
+        githubToken = null;
+        refreshSyncButtons();
+        setSyncStatus(`Connection failed: ${err.message}`, 'Sync', true);
+      } finally {
+        syncConnectBtn.disabled = false;
       }
     }
 
     document.getElementById('sync-btn').onclick = () => {
-      syncTokenEl.value = syncCfg.token || '';
-      syncGistEl.value = syncCfg.gistId || '';
-      syncAutoEl.checked = !!syncCfg.auto;
+      syncOwnerEl.value = githubConfig.owner || '';
+      syncRepoEl.value = githubConfig.repo || '';
+      syncBranchEl.value = githubConfig.branch || 'main';
+      syncPathEl.value = githubConfig.path || 'thoughtboard-data.json';
+      syncTokenEl.value = '';
+      refreshSyncButtons();
       syncModal.classList.add('open');
     };
     document.getElementById('sync-close').onclick = () => syncModal.classList.remove('open');
-    document.getElementById('sync-push').onclick = () => void pushToGist();
-    document.getElementById('sync-pull').onclick = () => void pullFromGist();
-    syncAutoEl.onchange = saveSyncCfg;
+    syncConnectBtn.onclick = () => void connectGitHubRepo();
+    syncPullBtn.onclick = () => void loadRemoteState(false).catch((e) => setSyncStatus(`Refresh failed: ${e.message}`, 'Unsynced', true));
+    syncPushBtn.onclick = () => void persistRemote();
+    syncDisconnectBtn.onclick = () => {
+      githubToken = null;
+      remoteSha = null;
+      pendingSnapshot = null;
+      syncTokenEl.value = '';
+      refreshSyncButtons();
+      setSyncStatus('Disconnected. PAT cleared from memory.', 'Sync');
+    };
 
     const _origSavePages = savePages;
     savePages = function () {
       _origSavePages();
-      if (syncCfg.auto && syncCfg.token && syncCfg.gistId) {
+      if (githubToken) {
         clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => void pushToGist(), 2000);
+        syncTimer = setTimeout(() => void persistRemote(), 1200);
       }
     };
 
